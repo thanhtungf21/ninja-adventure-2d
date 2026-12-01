@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://items/item_data.gd" id="2"]
+[ext_resource type="Resource" path="res://items/data/small_potion.tres" id="item_0"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Nấm Lùn"
+max_health = 20
+damage = 8
+move_speed = 30.0
+attack_speed = 160.0
+detect_range = Vector2(90, 60)
+attack_range = 40.0
+windup_time = 0.9
+active_time = 0.25
+recover_time = 1.0
+attack_cooldown = 2.0
+poise = 0
+armored_attack = false
+hitstun_time = 0.5
+stagger_grace = 0.3
+parry_stun = 1.5
+blocked_time = 0.6
+knockback = Vector2(180, -120)
+knockback_taken = 0.8
+leash_margin = 45.0
+body_size = Vector2(30, 24)
+hitbox_size = Vector2(34, 22)
+hitbox_offset = Vector2(16, -12)
+xp = 10
+loot_items = Array[ExtResource("2")]([ExtResource("item_0")])
+loot_chances = PackedFloat32Array(0.35)
