@@ -109,6 +109,8 @@ var attack_buffer := 0.0
 var hitstop := 0.0
 var finished := false
 var stride := 0.0
+var breath_time := 0.0
+var run_phase := 0.0
 var traversal := RiverTraversal.new()
 var air_jump_used := false
 var jump_cut_armed := false
@@ -161,6 +163,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if finished:
+		breath_time = fposmod(breath_time + delta, 2.5)
+		queue_redraw()
 		return
 	if not GameFeel.hitstop:
 		hitstop = 0.0
@@ -235,12 +239,20 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	if action == Action.NONE:
-		traversal.after_move(self, direction, vertical, was_dashing, stats.move_speed)
+		traversal.after_move(self, direction, vertical, was_dashing)
 	if action == Action.DASH and is_on_wall():
 		_end_action()
 
 	_update_hitboxes()
-	stride += (absf(velocity.y) if traversal.mode == RiverTraversal.Mode.WALL_RUN else absf(velocity.x)) * delta * 0.06
+	var pose := visual_pose()
+	if pose == &"run":
+		var wall_run := traversal.mode == RiverTraversal.Mode.WALL_RUN
+		var movement := get_position_delta()
+		var distance := absf(movement.y if wall_run else movement.x)
+		run_phase = fposmod(run_phase + distance / ActorArt.RunCycle.RUN_CYCLE_DISTANCE, 1.0)
+		stride = fposmod(stride + distance * 0.06, TAU)
+	if pose == &"idle":
+		breath_time = fposmod(breath_time + delta, 2.5)
 	queue_redraw()
 
 
@@ -309,7 +321,8 @@ func _update_jump() -> void:
 			jump_buffer = 0.0
 			coyote = 0.0
 			jump_cut_armed = true
-	if jump_cut_armed and Input.is_action_just_released("jump") and velocity.y < 0.0:
+	var jump_held := Input.is_action_pressed("jump") or Input.is_action_pressed("menu_up")
+	if jump_cut_armed and not jump_held and velocity.y < 0.0:
 		velocity.y *= JUMP_CUT
 		jump_cut_armed = false
 	if velocity.y >= 0.0:
@@ -342,7 +355,8 @@ func _end_action() -> void:
 
 ## Remembers jump and attack presses, including those made during hitstop.
 func _buffer_inputs() -> void:
-	if Input.is_action_just_pressed("jump"):
+	var jump_with_up := traversal.mode == RiverTraversal.Mode.DRY and Input.is_action_just_pressed("menu_up")
+	if Input.is_action_just_pressed("jump") or jump_with_up:
 		jump_buffer = JUMP_BUFFER
 	if Input.is_action_just_pressed("attack"):
 		if action != Action.ATTACK:
@@ -499,6 +513,7 @@ func _on_equipment_changed() -> void:
 	weapon_profile = weapon.weapon if weapon != null and weapon.weapon != null else UNARMED
 	if action != Action.ATTACK and combo_next > 0 and weapon != swing_item:
 		_break_combo()
+	queue_redraw()
 
 
 ## Uses the bag item at `index`. Returns a message for the menu.
@@ -567,6 +582,8 @@ func respawn(spot: Vector2) -> void:
 	traversal.reset()
 	attack_buffer = 0.0
 	hitstop = 0.0
+	run_phase = 0.0
+	breath_time = 0.0
 	_break_combo()
 	health.refill()
 	caster.reset()
@@ -576,10 +593,10 @@ func respawn(spot: Vector2) -> void:
 # --- Drawing ------------------------------------------------------------------
 
 func _draw() -> void:
-	if invuln > 0.0 and int(invuln * 16) % 2 == 0:
+	if not finished and invuln > 0.0 and int(invuln * 16) % 2 == 0:
 		return
 
-	if action == Action.DASH:
+	if action == Action.DASH and not finished:
 		for index in range(1, 5):
 			var trail_width := float(index) * 14.0
 			var trail_position := Vector2(-action_dir * trail_width, -25 + index * 3)
@@ -590,18 +607,19 @@ func _draw() -> void:
 				draw_line(trail_position + Vector2(0, 2), trail_position + Vector2(-action_dir * 17, 2), Color("#e1f7d3"), 1)
 
 	var lunge := Vector2.ZERO
-	if action == Action.ATTACK and swing.is_active(action_time):
+	if not finished and action == Action.ATTACK and swing.is_active(action_time):
 		lunge.x = action_dir * swing.lunge
 	if traversal.mode == RiverTraversal.Mode.WALL_RUN:
 		lunge.x += traversal.direction * STAND_SIZE.x / 2.0
 	elif traversal.mode == RiverTraversal.Mode.SWIM:
 		lunge.y += 10.0
-	var drawn_weapon := swing_item if action == Action.ATTACK else equipment.get_item(ItemData.Slot.WEAPON)
+	var drawn_weapon := swing_item if action == Action.ATTACK and not finished else equipment.get_item(ItemData.Slot.WEAPON)
 	var wall_angle := -traversal.direction * PI / 2.0 if traversal.mode == RiverTraversal.Mode.WALL_RUN else 0.0
+	var breath := (1.0 - cos(breath_time / 2.5 * TAU)) * 0.5
 	ActorArt.ninja(self, drawn_weapon, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
-		visual_pose(), stride, equipment, crouching, 2.0, lunge, wall_angle)
+		visual_pose(), 0.0, equipment, crouching, 2.0, lunge, wall_angle, breath, run_phase)
 
-	if blocking or block_flash > 0.0 or parry_flash > 0.0:
+	if not finished and (blocking or block_flash > 0.0 or parry_flash > 0.0):
 		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y
 		var guard := Color("#fff4ca") if parry_flash > 0.0 else Color(0.54, 0.91, 0.79, 0.85)
 		var width := 4.0 if parry_flash > 0.0 or block_flash > 0.0 else 2.5
@@ -636,6 +654,8 @@ func _draw() -> void:
 
 
 func visual_pose() -> StringName:
+	if finished:
+		return &"idle"
 	if traversal.mode == RiverTraversal.Mode.SWIM:
 		return &"dash"
 	if traversal.mode == RiverTraversal.Mode.WATER_RUN or traversal.mode == RiverTraversal.Mode.WALL_RUN:

@@ -10,6 +10,9 @@ const BEETLE := preload("res://enemies/data/beetle.tres")
 const SHARD := preload("res://items/data/bark_shard.tres")
 const BAMBOO_SWORD := preload("res://items/data/bamboo_sword.tres")
 const CLOTH_HAT := preload("res://items/data/cloth_hat.tres")
+const HEAD_WRAP := preload("res://items/data/head_wrap.tres")
+const PALM_HAT := preload("res://items/data/palm_hat.tres")
+const GUARD_HELMET := preload("res://items/data/guard_helmet.tres")
 const CLOTH_ARMOR := preload("res://items/data/cloth_armor.tres")
 const GRASS_BOOTS := preload("res://items/data/grass_boots.tres")
 const BAMBOO_STAFF := preload("res://items/data/bamboo_staff.tres")
@@ -61,11 +64,13 @@ var shake_time := 0.0
 var shake_rng := RandomNumberGenerator.new()
 var area_map: AreaMap
 var enemies: Array[Enemy] = []
+var outfit_rewards: Dictionary[Enemy, ItemData] = {}
 var quest_beetle: Beetle
 var guard_beetle: Beetle
 var rng := RandomNumberGenerator.new()
 var elapsed := 0.0
-var crossing_with_dash := false
+var crossing_river := false
+var practice_mode := "--practice" in OS.get_cmdline_user_args()
 ## True while a save is being applied, so loading does not write the file back.
 var loading := false
 var save_queued := false
@@ -81,6 +86,7 @@ func _ready() -> void:
 	add_child(ground_art)
 	for piece in TERRAIN:
 		add_solid(piece)
+	add_solid(Rect2(WATER.position.x, WATER.end.y, WATER.size.x, 34.0))
 
 	area_map = AreaMap.new("Rừng Bờ Suối", Vector2(WORLD_WIDTH, 540), TERRAIN)
 	area_map.view = Rect2(0, 250, WORLD_WIDTH, 290)
@@ -105,6 +111,7 @@ func _ready() -> void:
 	quest_beetle.bonus_drops = [BAMBOO_SWORD]
 	guard_beetle = spawn_enemy(Beetle.new(BEETLE, Vector2(1245, GROUND_Y), 1190.0, 1300.0))
 	guard_beetle.bonus_drops = [CLOTH_ARMOR, IRONWOOD_STAFF]
+	outfit_rewards = {second: HEAD_WRAP, quest_beetle: PALM_HAT, guard_beetle: GUARD_HELMET}
 
 	camera = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
@@ -123,7 +130,10 @@ func _ready() -> void:
 	menu.bind(ninja, self)
 	hud.bind(ninja, menu)
 	hud.restart_requested.connect(restart_level)
-	load_progress()
+	if practice_mode:
+		start_practice()
+	else:
+		load_progress()
 	update_camera()
 	for source in [ninja.inventory.changed, ninja.equipment.changed, ninja.progression.changed, ninja.caster.levels_changed]:
 		source.connect(queue_save)
@@ -144,10 +154,17 @@ func add_solid(area: Rect2) -> void:
 
 
 func enable_traversal() -> void:
-	if ninja.traversal.enabled:
-		return
 	ninja.traversal.enabled = true
-	add_solid(Rect2(WATER.position.x, WATER.end.y, WATER.size.x, 34.0))
+
+
+func start_practice() -> void:
+	place_starting_weapons()
+	ninja.caster.unlock(DASH_ID)
+	enable_traversal()
+	for item in [CLOTH_HAT, HEAD_WRAP, PALM_HAT, GUARD_HELMET, CLOTH_ARMOR, GRASS_BOOTS]:
+		ninja.inventory.add(item)
+	ninja.respawn(Vector2(CHECKPOINT_X, GROUND_Y - 3.0))
+	hud.toast("Chế độ thử · Không ghi tiến trình")
 
 
 func spawn_enemy(enemy: Enemy) -> Enemy:
@@ -171,7 +188,7 @@ func _on_enemy_defeated(enemy: Enemy) -> void:
 	# Also grant these rewards when an older save already recorded the old guard bonus.
 	if enemy == guard_beetle:
 		for item in RARE_GUARD_REWARDS:
-			if not _has_weapon_reward(item):
+			if not _has_reward(item):
 				drops.append(item)
 	for index in range(enemy.data.loot_items.size()):
 		if rng.randf() < enemy.data.loot_chances[index]:
@@ -179,10 +196,13 @@ func _on_enemy_defeated(enemy: Enemy) -> void:
 	for index in range(drops.size()):
 		var offset := (index - (drops.size() - 1) / 2.0) * 26.0
 		spawn_pickup(drops[index], Vector2(enemy.position.x + offset, GROUND_Y - 16.0))
+	var hat: ItemData = outfit_rewards.get(enemy)
+	if hat != null and not _has_reward(hat):
+		spawn_pickup(hat, Vector2(enemy.home.x + 55.0, GROUND_Y - 16.0))
 
 
-func _has_weapon_reward(item: ItemData) -> bool:
-	if ninja.equipment.get_item(ItemData.Slot.WEAPON) == item or ninja.inventory.count_of(item) > 0:
+func _has_reward(item: ItemData) -> bool:
+	if ninja.equipment.get_item(item.slot) == item or ninja.inventory.count_of(item) > 0:
 		return true
 	for pickup in pickups():
 		if pickup.item == item:
@@ -257,6 +277,7 @@ func _physics_process(delta: float) -> void:
 		if ninja.has_skill(DASH_ID) and ninja.position.x >= EXIT_X and ninja.is_on_floor():
 			ninja.finished = true
 			ninja.velocity = Vector2.ZERO
+			queue_save()
 
 	update_camera()
 	update_hud()
@@ -265,12 +286,15 @@ func _physics_process(delta: float) -> void:
 
 
 func update_traversal_unlock() -> void:
-	var x := ninja.position.x
-	if ninja.is_dashing() and ninja.action_dir > 0.0 and x > GAP_START and x < GAP_END:
-		crossing_with_dash = true
-	if not ninja.is_on_floor() or not crossing_with_dash:
+	if not ninja.has_skill(DASH_ID):
 		return
-	crossing_with_dash = false
+	var x := ninja.position.x
+	if x > GAP_START and x < GAP_END:
+		crossing_river = true
+		return
+	if not crossing_river or not ninja.is_on_floor():
+		return
+	crossing_river = false
 	if x < GAP_END:
 		return
 	enable_traversal()
@@ -281,14 +305,14 @@ func update_traversal_unlock() -> void:
 
 func restart_level() -> void:
 	# After the ending R starts a new game; mid-run it reloads the last save.
-	if ninja.finished:
+	if ninja.finished and not practice_mode:
 		SaveGame.erase()
 	get_tree().reload_current_scene()
 
 
 ## Respawn at the checkpoint. Bag, equipment, levels and items on the ground are kept.
 func reset_ninja() -> void:
-	crossing_with_dash = false
+	crossing_river = false
 	var has_dash := ninja.has_skill(DASH_ID)
 	var checkpoint_x := CHECKPOINT_X if has_dash else START_X
 	ninja.respawn(Vector2(checkpoint_x, GROUND_Y - 3.0))
@@ -308,7 +332,7 @@ func _notification(what: int) -> void:
 
 ## Writes once at the end of the frame, however many changes happened in it. Runs while paused too.
 func queue_save() -> void:
-	if loading or save_queued:
+	if practice_mode or loading or save_queued:
 		return
 	save_queued = true
 	save_progress.call_deferred()
@@ -316,7 +340,7 @@ func queue_save() -> void:
 
 func save_progress() -> void:
 	save_queued = false
-	if loading or ninja == null:
+	if practice_mode or loading or ninja == null:
 		return
 	var drops := []
 	for pickup in pickups():
@@ -334,6 +358,7 @@ func save_progress() -> void:
 		"bonus_given": bonus,
 		"quest_beetle_down": quest_beetle.is_defeated(),
 		"traversal_unlocked": ninja.traversal.enabled,
+		"completed": ninja.finished,
 	})
 	if not saved and not save_failed:
 		hud.toast("Không lưu được tiến trình")
@@ -366,7 +391,11 @@ func load_progress() -> void:
 		if item != null:
 			spawn_pickup(item, Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0))), maxi(1, int(entry.get("count", 1))))
 	var start_x := CHECKPOINT_X if ninja.has_skill(DASH_ID) else START_X
-	ninja.respawn(Vector2(start_x, GROUND_Y - 3.0))
+	if bool(data.get("completed", false)) and ninja.has_skill(DASH_ID):
+		ninja.respawn(Vector2(EXIT_X - 8.0, GROUND_Y))
+		ninja.finished = true
+	else:
+		ninja.respawn(Vector2(start_x, GROUND_Y - 3.0))
 	loading = false
 	hud.toast("Đã tải tiến trình đã lưu")
 
@@ -383,19 +412,21 @@ func update_hud() -> void:
 	var objective := "Đánh bại Bọ Vỏ Cây"
 	if shard_pickup() != null:
 		objective = "Tiến lại gần Mảnh Vỏ Cây để nhặt"
+	if not ninja.has_skill(DASH_ID) and ninja.position.x >= GAP_END:
+		objective = "Cổng còn khóa · Quay lại bờ trái tìm Mảnh Vỏ Cây"
 	if ninja.has_skill(DASH_ID):
-		objective = "Nhảy rồi dùng Lướt Gió để vượt vực"
+		objective = "Qua suối · Nhảy + K để lướt, hoặc bơi tới bờ bên kia"
 		if ninja.traversal.enabled:
-			if ninja.position.x >= GAP_END + 48.0:
+			if ninja.position.x >= GAP_END:
 				objective = "Đi tới cổng rừng"
-			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM:
-				objective = "Bơi · Nhảy gần bờ để lên · Giữ Lên + hướng để leo" if hud.touch_mode else "Bơi · W/S nổi và lặn · Space gần bờ để lên · W + hướng để leo"
-			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN:
-				objective = "Giữ hướng và Lên để qua gờ · Nhảy để bật khỏi vách" if hud.touch_mode else "Giữ W và hướng để qua gờ · Space để bật khỏi vách"
 			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN:
 				objective = "Chạy trên mặt nước · Giữ hướng để sang bờ"
 			else:
-				objective = "Lấy đà để chạy qua suối · Bấm Nhảy hai lần để nhảy đúp"
+				objective = "Giữ hướng để chạy qua suối · Bấm Nhảy hai lần để nhảy đúp"
+	if ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM:
+		objective = "Bơi · Nhảy sát bờ để lên" if hud.touch_mode else "Bơi · W/S để nổi và lặn · Space sát bờ để lên"
+	elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN:
+		objective = "Đang leo vách · Nhảy để bật ra" if hud.touch_mode else "Đang leo vách · Space để bật ra"
 	hud.refresh(objective, ninja.finished)
 
 

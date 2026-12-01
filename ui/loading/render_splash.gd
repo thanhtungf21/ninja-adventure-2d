@@ -33,7 +33,7 @@ class SplashCard extends Node2D:
 		draw_circle(lamplight, 57, Color(0.95, 0.61, 0.28, 0.05))
 		draw_circle(lamplight, 34, Color(0.95, 0.61, 0.28, 0.09))
 		FOREST.checkpoint(self, Vector2(547, 450), true, 0)
-		ACTOR.ninja(self, 1.0, &"idle", 0.0, equipment, false, 3.08, Vector2(654, 450))
+		ACTOR.ninja(self, WOODEN_SWORD, 1.0, &"idle", 0.0, equipment, false, 3.08, Vector2(654, 450))
 
 		draw_gradient(Rect2(0, 0, 729, 540), Color("#142327"), Color(0.08, 0.14, 0.16, 0.0), false)
 		draw_gradient(Rect2(0, 442, 960, 98), Color(0.08, 0.14, 0.16, 0.0), Color("#131f26"), true)

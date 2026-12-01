@@ -27,7 +27,7 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 | Hành động | Phím |
 | --- | --- |
 | Di chuyển | A/D hoặc ←/→ |
-| Nhảy (giữ lâu để nhảy cao) | Space |
+| Nhảy (giữ lâu để nhảy cao) | Space, W hoặc ↑. Khi bơi, W/↑ dùng để nổi |
 | Ngồi | S hoặc ↓ |
 | Đánh | J |
 | Đỡ đòn (giữ, bấm đúng lúc để phản đòn) | L |
@@ -40,12 +40,16 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 - Kỹ năng tốn mana và có thời gian hồi. Mana tự hồi theo thời gian. Phản đòn thành công làm quái choáng và hồi mana.
 - Hạ quái để nhận kinh nghiệm và đồ. Mặc vũ khí, nón, áo, giày trong tab Nhân vật. Lên cấp nhận điểm để nâng kỹ năng trong tab Kỹ năng.
 - Nấm Lùn chậm và báo đòn lâu. Đánh trúng khi nó đang chuẩn bị sẽ ngắt đòn.
-- Game tự lưu túi, trang bị, cấp, kỹ năng và bản đồ. Mở lại sẽ tiếp tục ở điểm hồi sinh.
+- Game tự lưu túi, trang bị, cấp, kỹ năng và bản đồ. Mở lại để tiếp tục ở điểm hồi sinh hoặc xem lại màn hoàn thành.
 - Đánh bại Bọ Vỏ Cây, đi qua mảnh nó rơi để mở **Lướt Gió**.
-- Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Vượt con bọ canh cổng rồi đi tới cổng để hoàn thành màn.
+- Sau khi nhặt mảnh, nhảy rồi bấm **K** giữa không trung để lướt qua suối. Bạn cũng có thể bơi sang bờ kia và bấm **Space** sát bờ để leo lên. Qua suối sẽ mở Nhảy Đúp, chạy trên nước và leo vách. Đi tới cổng rừng để hoàn thành màn.
 - Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
 
 Demo có một màn Rừng Bờ Suối với đồ họa pixel art, HUD kỹ năng và menu tương tác. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/reviews/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
+
+## Thử kỹ năng và trang bị trên map đầu
+
+Chạy `godot --path . -- --practice` để bắt đầu Rừng Bờ Suối ngay cạnh suối, với Lướt Gió, Nhảy Đúp và khả năng vượt suối đã mở. Mở **Tab → Túi đồ** để thử Nón Vải, Khăn Vấn, Nón Lá, Mũ Trụ, Áo Vải và Giày Cỏ. Chế độ này không ghi tiến trình.
 
 ## Định hướng
 

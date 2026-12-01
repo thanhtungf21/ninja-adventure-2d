@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"head_wrap"
+display_name = "Khăn Vấn"
+description = "Dải vải chàm quấn gọn tóc."
+kind = 0
+slot = 2
+health = 10
+armor = 5
+color = Color(0.34, 0.42, 0.57, 1)

@@ -39,7 +39,12 @@ static func read() -> Dictionary:
 	if not exists():
 		return {}
 	var text := FileAccess.get_file_as_string(path)
-	var parsed = JSON.parse_string(text)
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		push_warning("Save: %s is not valid JSON (line %d: %s), starting fresh" %
+			[path, json.get_error_line(), json.get_error_message()])
+		return {}
+	var parsed: Variant = json.data
 	if not parsed is Dictionary:
 		push_warning("Save: %s is not valid JSON, starting fresh" % path)
 		return {}

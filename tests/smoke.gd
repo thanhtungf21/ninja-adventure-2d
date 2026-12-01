@@ -60,6 +60,8 @@ func run() -> void:
 	await test_save_load()
 	await test_broken_save()
 	await test_exit()
+	await test_fresh_game_swim()
+	await test_practice_mode()
 	SaveGame.erase()
 
 	if failures == 0:
@@ -126,6 +128,21 @@ func test_basics() -> void:
 	await settle(Vector2(200, world.GROUND_Y - 2))
 	var high := await jump_peak(30)
 	check(high < low - 20.0, "holding jump goes higher")
+
+	for key in [KEY_W, KEY_UP]:
+		await settle(Vector2(200, world.GROUND_Y - 2))
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = true
+		Input.parse_input_event(event)
+		await frames(5)
+		check(not ninja.is_on_floor() and ninja.velocity.y < 0.0,
+			"physical %s key jumps from land" % OS.get_keycode_string(key))
+		event = event.duplicate()
+		event.pressed = false
+		Input.parse_input_event(event)
+		await frames(2)
+		check(not ninja.jump_cut_armed, "releasing the alternate jump key cuts the jump")
 
 	await settle(Vector2(200, world.GROUND_Y - 2))
 	Input.action_press("crouch")
@@ -967,7 +984,18 @@ func test_traversal() -> void:
 	await frames(50)
 	check(ninja.is_on_floor() and not ninja.air_jump_used, "landing restores the air jump")
 
-	await settle(Vector2(world.CHECKPOINT_X, world.GROUND_Y))
+	Input.action_press("move_right")
+	ninja.respawn(Vector2(world.WATER.get_center().x, world.WATER.position.y - 1.0))
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN, 10),
+		"falling into water with right held starts running without a ground run-up")
+	check(ninja.velocity.x > 0.0 and is_equal_approx(ninja.position.y, world.WATER.position.y),
+		"the initial water run follows the held direction on the surface")
+	Input.action_release("move_right")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 10),
+		"releasing the direction still switches to swimming")
+
+	ninja.respawn(Vector2(world.CHECKPOINT_X, world.GROUND_Y))
+	await frames(8)
 	Input.action_press("move_right")
 	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN, 75),
 		"running off the left bank enters water run")
@@ -1004,10 +1032,21 @@ func test_traversal() -> void:
 	Input.action_press("move_right")
 	check(await wait_for(func() -> bool: return ninja.is_on_wall() and ninja.position.y < world.WATER.position.y + 37.0, 90),
 		"swimmer reaches the right wall near the surface")
-	await tap("jump", 0)
-	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x > world.GAP_END, 85),
-		"a short jump press swims out onto the bank")
 	Input.action_release("move_right")
+	await tap("jump", 0)
+	check(ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN,
+		"space alone starts a climb beside the right bank")
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x > world.GAP_END, 85),
+		"the climb reaches the bank after space is released")
+
+	ninja.respawn(Vector2(world.GAP_START + 15.0, world.WATER.position.y + 35.0))
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 10),
+		"falling beside the left bank without direction starts swimming")
+	await tap("jump", 0)
+	check(ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN and ninja.traversal.direction < 0.0,
+		"space alone starts a climb beside the left bank below the surface")
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x < world.GAP_START, 85),
+		"the automatic climb can reach the left bank from underwater")
 
 	await settle(Vector2(world.GAP_END + 44.0, world.GROUND_Y))
 	Input.action_press("move_left")
@@ -1076,6 +1115,8 @@ func test_exit() -> void:
 	await frames(60)
 	Input.action_release("move_right")
 	check(ninja.finished and world.hud.complete, "exit shows completion")
+	await reload()
+	check(ninja.finished and world.hud.complete, "reopening the game retains the completed level at the gate")
 	await tap("restart", 6)
 	await frames(4)
 	check(current_scene != world and not current_scene.ninja.has_skill(&"wind_dash"), "restart after the ending starts a new game")
@@ -1143,9 +1184,72 @@ func count_stars() -> int:
 	return stars
 
 
+func test_fresh_game_swim() -> void:
+	world = current_scene
+	ninja = world.ninja
+	freeze_others(null)
+	check(not ninja.has_skill(&"wind_dash") and not ninja.traversal.enabled,
+		"fresh game has no unlocked river skills")
+	await settle(Vector2(world.GAP_START - 40.0, world.GROUND_Y))
+	Input.action_press("move_right")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 75),
+		"running off the bank starts swimming before the river skills unlock")
+	Input.action_release("move_right")
+	await frames(100)
+	check(ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM and ninja.health.current == ninja.health.max_health,
+		"remaining in the water does not hurt or reset a new player")
+
+	Input.action_press("move_left")
+	check(await wait_for(func() -> bool: return ninja.is_on_wall() and ninja.position.y <= world.WATER.position.y + 37.0, 110),
+		"a new player can swim back to the shore")
+	Input.action_release("move_left")
+	await tap("jump", 0)
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x < world.GAP_START, 85),
+		"space alone gets a new player out of the water")
+
+	kill(world.quest_beetle)
+	await settle(Vector2(world.shard_pickup().position.x, world.GROUND_Y))
+	check(ninja.has_skill(&"wind_dash") and not ninja.traversal.enabled,
+		"collecting the shard grants Wind Dash before crossing")
+	await settle(Vector2(world.GAP_START - 30.0, world.GROUND_Y))
+	Input.action_press("move_right")
+	var reach_far_bank := func() -> bool:
+		return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM and ninja.is_on_wall()
+	check(await wait_for(reach_far_bank, 195), "the first crossing can also be made by swimming")
+	await tap("jump", 0)
+	check(await wait_for(func() -> bool: return ninja.traversal.enabled, 90),
+		"landing on the far bank unlocks traversal after a swim crossing")
+	check(await wait_for(func() -> bool: return ninja.finished and world.hud.complete, 120),
+		"walking from the far bank to the gate completes the first map")
+	Input.action_release("move_right")
+
+
+func test_practice_mode() -> void:
+	var practice := FOREST.instantiate()
+	practice.practice_mode = true
+	current_scene.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(practice)
+	check(practice.ninja.has_skill(Ninja.DOUBLE_JUMP_ID) and practice.ninja.has_skill(&"wind_dash"),
+		"practice starts with movement skills on the first map")
+	check(practice.ninja.inventory.count_of(HAT) == 1 and practice.ninja.inventory.count_of(BOOTS) == 1,
+		"practice provides wearable equipment to try")
+	for id in ["head_wrap", "palm_hat", "guard_helmet"]:
+		var hat := ItemDB.find(id)
+		check(hat != null and practice.ninja.inventory.count_of(hat) == 1
+			and hat.slot == ItemData.Slot.HAT, "practice offers %s in the hat slot" % id)
+	var before := FileAccess.get_file_as_string(SaveGame.path)
+	practice.queue_save()
+	practice.save_progress()
+	await frames(2)
+	check(FileAccess.get_file_as_string(SaveGame.path) == before,
+		"practice does not write the normal progress file")
+	practice.queue_free()
+
+
 func settle(spot: Vector2) -> void:
 	ninja.position = spot
 	ninja.velocity = Vector2.ZERO
+	ninja.traversal.reset()
 	ninja.invuln = 0.0
 	ninja._end_action()
 	ninja.reset_physics_interpolation()

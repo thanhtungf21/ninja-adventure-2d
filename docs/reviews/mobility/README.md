@@ -24,8 +24,10 @@ Bản mẫu tái dùng dáng Ninja, nền tre, rêu đá và vân nước từ R
 
 ## Trong game chính
 
-Chạy game từ scene mặc định. Sau khi học **Lướt Gió**, nhảy và lướt từ bờ trái rồi đáp xuống bờ phải để mở cả ba động tác và **Nhảy Đúp**. Hai vách leo được nằm ở hai bờ suối và có dấu mũi tên sau khi mở khóa. Quay lại suối để thử đi theo hai hướng. Save cũ đã học Lướt Gió sẽ mở các động tác sau lần vượt suối tiếp theo.
+Ngay từ lượt chơi mới, rơi xuống suối sẽ chuyển sang bơi. Dùng **A/D** để bơi về bờ, rồi bấm **Space** ở sát vách và gần mặt nước để lên. Sau khi học **Lướt Gió**, vượt suối bằng cách lướt hoặc bơi và đáp xuống bờ phải để mở chạy trên nước, chạy vách và **Nhảy Đúp**. Hai vách leo có dấu mũi tên sau khi mở khóa. Save cũ đã học Lướt Gió sẽ mở các động tác sau lần vượt suối tiếp theo.
 
-**Nhảy Đúp** là kỹ năng thụ động. Bấm **Space** lần nữa khi đang ở trên không để bật thêm một lần. Chạm nền khô sẽ khôi phục lượt nhảy trên không. Kỹ năng không dùng mana và được hiển thị ở tab **Kỹ năng**. Trên bố cục cảm ứng, dùng **Nhảy** hai lần và dùng **Lên** để nổi hoặc chạy lên vách.
+Giữ phím sang trái hoặc phải lúc chạm mặt suối để tự chạy trên nước. Thả hướng, đổi hướng, lặn hoặc hết thời gian thì chuyển sang bơi. Ở sát vách bờ suối, bấm **Space** một lần để tự leo qua mép bờ. Bấm thêm một lần khi đang leo để bật khỏi vách. Trên bố cục cảm ứng, dùng nút **Nhảy**.
 
-Lượt kiểm thử trong game chính xác nhận mở khóa bằng Lướt Gió, giới hạn lượt nhảy trên không, chạy trên mặt nước theo hai hướng, lặn và nổi, thoát nước bằng nhảy hoặc chạy vách, và giữ kỹ năng sau khi tải lại.
+**Nhảy Đúp** là kỹ năng thụ động. Bấm **Space** lần nữa khi đang ở trên không để bật thêm một lần. Chạm nền khô sẽ khôi phục lượt nhảy trên không. Kỹ năng không dùng mana và được hiển thị ở tab **Kỹ năng**.
+
+Lượt kiểm thử trong game chính xác nhận mở khóa sau khi lướt hoặc bơi qua suối, giới hạn lượt nhảy trên không, chạy trên mặt nước theo hai hướng, lặn và nổi, thoát nước bằng nhảy hoặc chạy vách, và giữ kỹ năng sau khi tải lại.

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guard_helmet"
+display_name = "Mũ Trụ"
+description = "Mũ của người gác rừng, có vành che gáy."
+kind = 0
+slot = 2
+health = 10
+armor = 5
+color = Color(0.40, 0.47, 0.52, 1)

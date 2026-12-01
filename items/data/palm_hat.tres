@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"palm_hat"
+display_name = "Nón Lá"
+description = "Nón lá đan có quai mềm dưới cằm."
+kind = 0
+slot = 2
+health = 10
+armor = 5
+color = Color(0.76, 0.65, 0.46, 1)
