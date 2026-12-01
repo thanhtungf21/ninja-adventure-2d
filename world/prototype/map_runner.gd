@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const ActorArt := preload("res://art/actor_art.gd")
+const ForestMotion := preload("res://art/forest_ninja_motion.gd")
 
 const WALK := 215.0
 const DASH := 650.0
@@ -14,10 +15,15 @@ var wall_lock := 0.0
 var stride := 0.0
 var climbing := false
 var equipment := Equipment.new()
+var forest_motion: ForestMotion
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(equipment)
+	forest_motion = ForestMotion.new()
+	forest_motion.runner = self
+	forest_motion.hide()
+	add_child(forest_motion)
 	collision_layer = Layers.PLAYER_BODY
 	collision_mask = Layers.WORLD
 	var collider := CollisionShape2D.new()
@@ -36,6 +42,12 @@ func place(at: Vector2) -> void:
 	dash_cooldown = 0.0
 	wall_lock = 0.0
 	reset_physics_interpolation()
+	forest_motion.reset()
+
+
+func set_forest_motion(enabled: bool) -> void:
+	forest_motion.visible = enabled
+	self_modulate.a = 0.0 if enabled else 1.0
 
 
 func step(delta: float, can_dash: bool, can_wall_jump: bool, near_climb: bool,

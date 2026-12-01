@@ -20,6 +20,7 @@ func run() -> void:
 	await frames(5)
 	test_room_graph()
 	await test_walk_between_rooms()
+	await test_training_pole()
 	await test_climb_and_drop()
 	await test_chasm_falls_into_flood()
 	await test_chasm_needs_dash()
@@ -121,6 +122,18 @@ func test_walk_between_rooms() -> void:
 	await go(&"forest_gate", Vector2(30, 429))
 	await hold("move_left", 30)
 	check(atlas.room == &"forest_gate" and atlas.runner.position.x >= 15.0, "region edge without room stops the runner")
+
+
+func test_training_pole() -> void:
+	await go(&"forest_steps", Vector2(1240, 429))
+	var pole: Marker = atlas.section.get_node("TrainingPole")
+	await hold("menu_up", 75)
+	check(atlas.runner.climbing and absf(atlas.runner.position.y - (pole.position.y - pole.height)) < 1.0,
+		"holding climb stops at the top of the training pole")
+	check(atlas.runner.forest_motion.visible and atlas.runner.forest_motion.grip == pole,
+		"forest motion is active and uses the pole as the grip")
+	await hold("jump", 3)
+	check(not atlas.runner.climbing and atlas.runner.velocity.y < 0.0, "jump releases the training pole")
 
 
 func test_climb_and_drop() -> void:

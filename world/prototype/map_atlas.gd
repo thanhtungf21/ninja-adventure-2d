@@ -4,6 +4,7 @@ const Section := preload("res://world/prototype/map_section.gd")
 const Marker := preload("res://world/prototype/map_marker.gd")
 const Runner := preload("res://world/prototype/map_runner.gd")
 const MapView := preload("res://world/prototype/map_view.gd")
+const ForestScenery := preload("res://art/forest_room_scenery.gd")
 const Kind := Marker.Kind
 const CAMERA_WIDE := 0.90
 const SCREEN := Section.SCREEN
@@ -30,9 +31,12 @@ const LEGACY_CACHES := {&"forest": &"forest_canopy"}
 const FADE_TIME := 0.12
 
 var save_path := "user://map_prototype.cfg"
+## The capture script disables this to reproduce the original forest rendering.
+var forest_polish_enabled := true
 var section: Section
 var runner: Runner
 var markers: Array[Marker] = []
+var forest_scenery: ForestScenery
 var room := &"village"
 var visited: Array = [&"village"]
 var stations: Array = []
@@ -127,11 +131,31 @@ func _load_room(destination: StringName, from_room: StringName) -> void:
 		instruction.text = "Thang dây đã thả xuống, đường tắt đã mở"
 		_save()
 	var region := region_of(room)
+	runner.set_forest_motion(forest_polish_enabled and region == &"forest")
+	_setup_forest_scenery()
 	if not visited.has(region):
 		visited.append(region)
 		_save()
 	_sync_markers()
 	_update_banner()
+
+
+func _setup_forest_scenery() -> void:
+	forest_scenery = null
+	if not forest_polish_enabled or room not in [&"forest_steps", &"forest_canopy"]:
+		return
+	forest_scenery = ForestScenery.new()
+	forest_scenery.section = section
+	forest_scenery.camera = camera
+	forest_scenery.tree = section.get_node("Tree")
+	forest_scenery.pole = section.get_node_or_null("TrainingPole")
+	forest_scenery.canopy = room == &"forest_canopy"
+	forest_scenery.z_index = -1
+	forest_scenery.tree.self_modulate.a = 0.0
+	if forest_scenery.pole != null:
+		forest_scenery.pole.self_modulate.a = 0.0
+	section.self_modulate.a = 0.0
+	section.add_child(forest_scenery)
 
 
 func _place(spawn: Vector2) -> void:
@@ -161,7 +185,7 @@ func _physics_process(delta: float) -> void:
 		return
 	damage_timer = maxf(0.0, damage_timer - delta)
 	var point := runner.position
-	var climbable := false
+	var climb_anchor: Marker
 	var nearby: Marker
 	var nearest := INF
 	var on_ice := false
@@ -175,7 +199,8 @@ func _physics_process(delta: float) -> void:
 		if not marker.visible or not marker.interaction_bounds().has_point(point):
 			continue
 		if marker.kind == Kind.LADDER or marker.kind == Kind.TREE:
-			climbable = true
+			if climb_anchor == null:
+				climb_anchor = marker
 		else:
 			var distance := point.distance_to(marker.position)
 			if distance < nearest:
@@ -188,7 +213,8 @@ func _physics_process(delta: float) -> void:
 	if in_sand:
 		wind = 56.0 if fposmod(section.elapsed, 6.0) < 3.0 else -56.0
 	runner.step(delta, skills.has(&"dash"), skills.has(&"wall") and section.wall_jump_zone.has_point(point),
-		climbable, on_ice, in_sand, wind)
+		climb_anchor != null, on_ice, in_sand, wind)
+	_update_climb_motion(delta, climb_anchor)
 	if _check_edges():
 		return
 	_follow_camera()
@@ -198,9 +224,22 @@ func _physics_process(delta: float) -> void:
 	if section.in_water(runner.position):
 		_damage(true)
 		return
-	instruction.text = _prompt(nearby) if nearby != null else ("W/S Leo  ·  Space Nhảy rời" if climbable else "")
+	instruction.text = _prompt(nearby) if nearby != null else ("W/S Leo  ·  Space Nhảy rời" if climb_anchor != null else "")
 	if nearby != null and Input.is_action_just_pressed("tab_next"):
 		_interact(nearby)
+
+
+func _update_climb_motion(delta: float, anchor: Marker) -> void:
+	var grip: Marker
+	if runner.climbing and anchor != null and anchor.interaction_bounds().has_point(runner.position):
+		grip = anchor
+		if grip.stop_at_top:
+			runner.position.y = maxf(runner.position.y, grip.position.y - grip.height)
+	if runner.forest_motion.visible:
+		runner.forest_motion.advance(delta, grip)
+	if forest_scenery != null:
+		forest_scenery.contact = grip
+		forest_scenery.reaction = runner.forest_motion.reaction
 
 
 ## Leaving the room edge enters the neighbouring room of the same region, or stops / hurts when none.
@@ -499,6 +538,8 @@ func _map_landmarks() -> Dictionary:
 						item.exit = target_region
 				Kind.LADDER, Kind.TREE:
 					item.label = "Thang gỗ" if marker.kind == Kind.LADDER else "Cây leo"
+					if not marker.caption.is_empty():
+						item.label = marker.caption
 					item.color = Color("#cfbf9d")
 				Kind.TRAP:
 					item.label = "Bẫy phi tiêu"

@@ -18,6 +18,7 @@ const TREE_REGION := Rect2(1352, 26, 404, 440)
 		queue_redraw()
 @export var target: StringName
 @export var caption := ""
+@export var stop_at_top := false
 ## Progress flag that must be set before the marker appears and can be used.
 @export var requires: StringName
 var active := false

@@ -2,6 +2,8 @@
 
 Mở [atlas.tscn](atlas.tscn) trong Godot 4.7.2 và bấm **F6** để chạy từ Làng Đồi Gió hoặc tiếp tục ở checkpoint đã lưu. Bấm **M** để mở bản đồ. Các cảnh có kích thước mẫu 960 × 540. Mỗi cảnh có thể chỉnh địa hình và vị trí điểm tương tác trong Godot.
 
+Rừng Bờ Suối dùng hoạt ảnh đứng thở, chạy và leo trên cả 8 phòng. Bậc Đá Rêu có cột tập dừng ở đỉnh để người chơi tập nhảy rời chỗ bám. Bậc Đá Rêu và Tán Cây Cổ dùng địa hình liền mạch, rễ, dây leo và các cụm cây được bố trí riêng. [Ảnh trong atlas](../../docs/reviews/forest-polish/da-tich-hop.png)
+
 | Bản đồ | Nội dung có thể thử | Ảnh concept |
 | --- | --- | --- |
 | [Làng Đồi Gió](maps/village.tscn) | Thang tập leo, checkpoint và trạm dịch chuyển đầu tiên | [Sân làng và nhà tập](../../art/concepts/environments/lang-doi-gio.png) |

@@ -73,6 +73,8 @@ function animation(frames, fps) {
 
 const clips = mode === '--ground-run' ? [
   ['run', 'so-sanh-chay.png', 24, 30],
+] : mode === '--forest-polish' ? [
+  ['polish', 'dung-chay-va-leo.png', 46, 15],
 ] : mode === '--forest-motion' ? [
   ['idle', 'dung-yen.png', 30, 12],
   ['run', 'chay.png', 24, 30],
@@ -94,6 +96,6 @@ for (const [motion, name, count, fps] of clips) {
 }
 if (mode === '--forest-motion' || mode === '--ground-run') {
   copyFileSync(join(framesRoot, 'trong-game.png'), join(output, 'trong-game.png'));
-} else {
+} else if (mode !== '--forest-polish') {
   copyFileSync(join(framesRoot, 'idle', '000.png'), join(output, 'can-canh.png'));
 }

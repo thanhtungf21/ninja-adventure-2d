@@ -19,3 +19,11 @@ position = Vector2(1500, 430)
 script = ExtResource("2")
 kind = 4
 height = 460.0
+
+[node name="TrainingPole" type="Node2D" parent="."]
+position = Vector2(1240, 430)
+script = ExtResource("2")
+kind = 3
+height = 126.0
+stop_at_top = true
+caption = "Cột tập leo"
