@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestRoots" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Cầu Rễ"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(3, 0)
+room_size = Vector2(2880, 540)
+terrain = Array[Rect2]([Rect2(-40, -40, 80, 620), Rect2(-40, 400, 760, 155), Rect2(800, 400, 1820, 155), Rect2(2700, 400, 220, 155)])
+
+[node name="Drop" type="Node2D" parent="."]
+position = Vector2(760, 560)
+script = ExtResource("2")
+kind = 3
+height = 160.0
+requires = &"forest_rope"
+
+[node name="Rise" type="Node2D" parent="."]
+position = Vector2(2660, 560)
+script = ExtResource("2")
+kind = 3
+height = 200.0

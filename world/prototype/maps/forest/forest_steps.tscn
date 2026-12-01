@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestSteps" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Bậc Đá Rêu"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(1, 1)
+room_size = Vector2(1920, 540)
+terrain = Array[Rect2]([Rect2(-40, 430, 700, 125), Rect2(660, 390, 180, 165), Rect2(840, 350, 260, 205), Rect2(1100, 430, 860, 125)])
+
+[node name="Tree" type="Node2D" parent="."]
+position = Vector2(1500, 430)
+script = ExtResource("2")
+kind = 4
+height = 460.0

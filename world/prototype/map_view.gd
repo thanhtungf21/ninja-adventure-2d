@@ -6,7 +6,6 @@ signal travel_requested(region: StringName)
 const Kind := preload("res://world/prototype/map_marker.gd").Kind
 const SIZE := Vector2(960, 540)
 const FRAME := Rect2(24, 94, 912, 360)
-const LAND := Rect2(0, 0, 960, 540)
 const INK := Color("#e5eedf")
 const MUTED := Color("#9fb5b3")
 const JADE := Color("#92e6be")
@@ -21,6 +20,11 @@ const PALETTES := {
 	&"village": Color("#bac28a"), &"forest": Color("#85b9a3"), &"cave": Color("#81a9ba"),
 	&"temple": Color("#b9a1c9"), &"snow": Color("#b5d6e1"), &"desert": Color("#dcac80"),
 }
+const LEGEND := [
+	[[Kind.CHECKPOINT], "● Checkpoint"], [[Kind.STATION], "◆ Trạm"], [[Kind.EXIT], "□ Lối đi"],
+	[[Kind.LADDER, Kind.TREE], "‖ Thang, cây"], [[Kind.TRAINER], "^ Học kỹ năng"], [[Kind.CACHE], "▬ Vật mẫu"],
+	[[Kind.LAMP], "○ Đèn"], [[Kind.TRAP], "× Bẫy"],
+]
 const LINKS := [
 	[&"village", &"forest"], [&"forest", &"cave"], [&"forest", &"temple"],
 	[&"cave", &"snow"], [&"snow", &"desert"],
@@ -118,7 +122,7 @@ func _show_world() -> void:
 func _locate() -> void:
 	_switch_view(player_region)
 	center = player_position - Vector2(0, 70)
-	scale_map = 1.05
+	scale_map = clampf(1.05, home_scale * 0.72, _max_scale())
 	_refresh()
 
 
@@ -156,9 +160,9 @@ func _refresh() -> void:
 	var limit := bounds.size * 0.40
 	center = center.clamp(bounds.get_center() - limit, bounds.get_center() + limit)
 	title.text = "Bản đồ thế giới" if region.is_empty() else maps[region].title
-	zoom_label.text = "%d%%" % roundi(scale_map / home_scale * 100)
-	legend.text = "● Checkpoint    ◆ Trạm    ─ Đường tắt đã mở" if region.is_empty() else (
-		"▲ Vị trí    ● Checkpoint    ◆ Trạm    □ Lối đi    ⚑ Ghim")
+	# Khu: 100% là kích thước thật trong game. Thế giới: so với khung vừa màn.
+	zoom_label.text = "%d%%" % roundi((scale_map / home_scale if region.is_empty() else scale_map) * 100)
+	legend.text = "● Checkpoint    ◆ Trạm    ─ Đường tắt đã mở" if region.is_empty() else _region_legend()
 	inspect.visible = region.is_empty() or picked.has("exit")
 	inspect.disabled = not visited.has(picked.get("exit", selected))
 	if picked.has("exit"):
@@ -176,6 +180,21 @@ func _refresh() -> void:
 	else:
 		detail.text = "Chọn một biểu tượng để xem chi tiết."
 	sheet.queue_redraw()
+
+
+## Chú giải chỉ liệt kê loại biểu tượng có trong khu đang xem, cùng hình với `_plot()`.
+func _region_legend() -> String:
+	var present := {}
+	for marker: Dictionary in landmarks.get(region, []):
+		present[marker.kind] = true
+	var parts := ["▲ Vị trí"]
+	for entry in LEGEND:
+		for kind in entry[0]:
+			if present.has(kind):
+				parts.append(entry[1])
+				break
+	parts.append("⚑ Ghim")
+	return "   ".join(parts)
 
 
 func _travel_target() -> StringName:
@@ -196,9 +215,14 @@ func _zoom_step(factor: float) -> void:
 
 func _zoom_at(factor: float, cursor: Vector2) -> void:
 	var anchor := _world(cursor)
-	scale_map = clampf(scale_map * factor, home_scale * 0.72, home_scale * 3.5)
+	scale_map = clampf(scale_map * factor, home_scale * 0.72, _max_scale())
 	center = anchor - (cursor - FRAME.size / 2.0) / scale_map
 	_refresh()
+
+
+## Large regions start far out, so allow zooming in to about real size.
+func _max_scale() -> float:
+	return maxf(home_scale * 3.5, 1.2)
 
 
 func _screen(at: Vector2) -> Vector2:
@@ -223,7 +247,7 @@ func _map_input(event: InputEvent) -> void:
 				_release_drag()
 		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and not region.is_empty():
 			var at := _world(event.position)
-			if LAND.has_point(at) and maps[region].is_discovered_at(at):
+			if Rect2(Vector2.ZERO, maps[region].size).has_point(at) and maps[region].is_discovered_at(at):
 				pin_changed.emit(region, at)
 				_refresh()
 		surface.accept_event()
@@ -293,8 +317,10 @@ func _select_at(point: Vector2) -> void:
 func _draw_sheet() -> void:
 	hit_points.clear()
 	sheet.draw_rect(Rect2(Vector2.ZERO, FRAME.size), Color("#192a33"))
-	for x in range(-80, 1080, 80):
-		for y in range(-80, 640, 72):
+	var top_left := _world(Vector2.ZERO)
+	var bottom_right := _world(FRAME.size)
+	for x in range(floori(top_left.x / 80.0) * 80, ceili(bottom_right.x) + 1, 80):
+		for y in range(floori(top_left.y / 72.0) * 72, ceili(bottom_right.y) + 1, 72):
 			sheet.draw_circle(_screen(Vector2(x, y)), 1, Color("#364952"))
 	if region.is_empty():
 		_draw_world()
@@ -343,7 +369,7 @@ func _draw_region() -> void:
 			var tile := Rect2(Vector2(column, row) * data.cell, data.cell)
 			sheet.draw_rect(Rect2(_screen(tile.position), tile.size * scale_map), Color("#233941"))
 			for slab in data.terrain:
-				var part := tile.intersection(slab).intersection(LAND)
+				var part := tile.intersection(slab).intersection(Rect2(Vector2.ZERO, data.size))
 				if not part.has_area():
 					continue
 				var start := _screen(part.position)
@@ -375,8 +401,25 @@ func _plot(item: Dictionary, at: Vector2, color: Color) -> void:
 		&"player":
 			sheet.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7),
 				at + Vector2(7, 5), at + Vector2(-7, 5)]), color)
-		_:
+		Kind.STATION:
 			_diamond(at, 6, color)
+		Kind.LADDER, Kind.TREE:
+			sheet.draw_line(at + Vector2(-3, -6), at + Vector2(-3, 6), color, 2)
+			sheet.draw_line(at + Vector2(3, -6), at + Vector2(3, 6), color, 2)
+			for rung in [-3.0, 1.0, 5.0]:
+				sheet.draw_line(at + Vector2(-3, rung), at + Vector2(3, rung), color, 1)
+		Kind.TRAP:
+			sheet.draw_line(at + Vector2(-4, -4), at + Vector2(4, 4), color, 2)
+			sheet.draw_line(at + Vector2(4, -4), at + Vector2(-4, 4), color, 2)
+		Kind.TRAINER:
+			sheet.draw_polyline(PackedVector2Array([at + Vector2(-5, 3), at + Vector2(0, -3),
+				at + Vector2(5, 3)]), color, 2.5)
+		Kind.LAMP:
+			sheet.draw_arc(at, 5, 0, TAU, 16, color, 2)
+		Kind.CACHE:
+			sheet.draw_rect(Rect2(at - Vector2(6, 3), Vector2(12, 6)), color)
+		_:
+			sheet.draw_circle(at, 3, color)
 	hit_points.append({"point": at, "label": item.label, "exit": item.exit} if item.has("exit")
 		else {"point": at, "label": item.label, "station": item.get("station", false)})
 

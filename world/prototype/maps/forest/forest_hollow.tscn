@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestHollow" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Hốc Bọ"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(3, 2)
+room_size = Vector2(960, 540)
+terrain = Array[Rect2]([Rect2(-40, 430, 640, 125), Rect2(600, 480, 100, 75), Rect2(700, 430, 300, 125), Rect2(-40, -40, 520, 60), Rect2(540, -40, 500, 60)])
+
+[node name="Up" type="Node2D" parent="."]
+position = Vector2(510, 430)
+script = ExtResource("2")
+kind = 3
+height = 470.0
+
+[node name="Wind" type="Node2D" parent="."]
+position = Vector2(250, 430)
+script = ExtResource("2")
+kind = 6
+target = &"dash"
+caption = "Học Lướt Gió"

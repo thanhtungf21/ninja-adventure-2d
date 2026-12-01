@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestGate" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Cửa Rừng"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(0, 1)
+room_size = Vector2(960, 540)
+terrain = Array[Rect2]([Rect2(-40, 430, 1080, 125), Rect2(600, 372, 120, 20)])
+
+[node name="Village" type="Node2D" parent="."]
+position = Vector2(70, 430)
+script = ExtResource("2")
+kind = 2
+target = &"village"
+caption = "Làng Đồi Gió"

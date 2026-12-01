@@ -3,10 +3,18 @@ extends Node2D
 
 const ForestArt := preload("res://art/forest_art.gd")
 const Bamboo := preload("res://art/bamboo_backdrop.png")
-const BACKDROP_BOUNDS := Rect2(-64, -48, 1088, 628)
+const SCREEN := Vector2(960, 540)
+const BACKDROP_MARGIN := Vector2(64, 48)
 
+## Room name. A region with one room uses it as the region name too.
 @export var title := ""
 @export var biome: StringName
+## Region this room belongs to. Empty means the room is its own region, named by its scene ID.
+@export var region: StringName
+@export var region_title := ""
+## Room position inside its region, counted in 960 × 540 screens.
+@export var cell := Vector2i.ZERO
+@export var room_size := SCREEN
 @export var terrain: Array[Rect2] = []:
 	set(value):
 		terrain = value
@@ -14,6 +22,13 @@ const BACKDROP_BOUNDS := Rect2(-64, -48, 1088, 628)
 @export var ice: Array[Rect2] = []
 @export var wall_jump_zone := Rect2()
 @export var weather_zone := Rect2()
+## Water at its low level: rises by `water_rise` px while `water_is_high()`.
+@export var water_zone := Rect2()
+@export var water_rise := 47.0
+## Arriving from the room ID key sets the progress flag value (one-way doors open from inside).
+@export var arrival_flags: Dictionary = {}
+## Open drop into the room below: draws mist and water there so falling reads as safe, not a pit.
+@export var drop_hint := Rect2()
 
 var elapsed := 0.0
 
@@ -40,6 +55,26 @@ func _process(delta: float) -> void:
 
 func water_is_high() -> bool:
 	return fposmod(elapsed, 5.0) >= 2.8
+
+
+func backdrop_bounds() -> Rect2:
+	return Rect2(-BACKDROP_MARGIN, room_size + Vector2(BACKDROP_MARGIN.x * 2, 88))
+
+
+func water_surface() -> float:
+	return water_zone.position.y - (water_rise if water_is_high() else 0.0)
+
+
+func in_water(point: Vector2) -> bool:
+	return water_zone.has_area() and point.x > water_zone.position.x and point.x < water_zone.end.x \
+		and point.y > water_surface() + 2.0
+
+
+## Ground stays safe for respawn while high water cannot reach it.
+func is_safe_ground(point: Vector2) -> bool:
+	if not water_zone.has_area() or point.x <= water_zone.position.x or point.x >= water_zone.end.x:
+		return true
+	return point.y < water_zone.position.y - water_rise
 
 
 func _draw() -> void:
@@ -71,20 +106,26 @@ func _draw() -> void:
 			stone = Color("#674641")
 			rim = Color("#dfac77")
 
-	draw_rect(BACKDROP_BOUNDS, sky)
+	var backdrop := backdrop_bounds()
+	draw_rect(backdrop, sky)
 	if biome == &"forest":
-		draw_texture_rect(Bamboo, BACKDROP_BOUNDS, false, Color(0.82, 0.88, 0.94))
+		var panel := Vector2(SCREEN.x + BACKDROP_MARGIN.x * 2, backdrop.size.y)
+		for index in range(ceili(backdrop.size.x / panel.x)):
+			draw_texture_rect(Bamboo, Rect2(backdrop.position + Vector2(panel.x * index, 0), panel),
+				false, Color(0.82, 0.88, 0.94))
 	else:
 		_draw_landmarks(distance)
 	for slab in terrain:
 		var surface := slab
 		if surface.position.x <= 0:
-			surface = surface.expand(Vector2(BACKDROP_BOUNDS.position.x, surface.position.y))
-		if surface.end.x >= 960:
-			surface = surface.expand(Vector2(BACKDROP_BOUNDS.end.x, surface.end.y))
-		if surface.end.y >= 540:
-			surface = surface.expand(Vector2(surface.end.x, BACKDROP_BOUNDS.end.y))
-		if biome == &"forest":
+			surface = surface.expand(Vector2(backdrop.position.x, surface.position.y))
+		if surface.end.x >= room_size.x:
+			surface = surface.expand(Vector2(backdrop.end.x, surface.end.y))
+		if surface.end.y >= room_size.y:
+			surface = surface.expand(Vector2(surface.end.x, backdrop.end.y))
+		if biome == &"forest" and _is_wall(slab):
+			_draw_forest_wall(surface)
+		elif biome == &"forest":
 			ForestArt.shelf(self, surface)
 		else:
 			_draw_slab(surface, stone, rim)
@@ -98,6 +139,45 @@ func _draw() -> void:
 		draw_rect(patch, Color("#86bbd1"))
 		draw_line(patch.position, patch.position + Vector2(patch.size.x, 0), Color("#dcf3ff"), 2)
 	_draw_weather()
+
+
+func _is_wall(slab: Rect2) -> bool:
+	return slab.size.y >= 200.0 and slab.size.y > slab.size.x * 2.0
+
+
+## Tall slabs stack the shelf rock in courses instead of stretching it, with moss on the open faces.
+func _draw_forest_wall(area: Rect2) -> void:
+	var course := ForestArt.SHELF.size.y
+	var row := 0.0
+	while row < area.size.y:
+		var height := minf(course, area.size.y - row)
+		draw_texture_rect_region(ForestArt.REFERENCE, Rect2(area.position + Vector2(0, row), Vector2(area.size.x, height)),
+			Rect2(ForestArt.SHELF.position, Vector2(ForestArt.SHELF.size.x, height)), Color(0.74, 0.8, 0.84))
+		draw_line(area.position + Vector2(0, row), area.position + Vector2(area.size.x, row), Color(0.1, 0.15, 0.18, 0.5), 1)
+		row += course
+	for edge_x in [area.position.x, area.end.x - 2]:
+		draw_rect(Rect2(edge_x, area.position.y, 2, area.size.y), Color(ForestArt.MOSS, 0.55))
+
+
+func _draw_drop_hint() -> void:
+	var area := drop_hint
+	for band in range(6):
+		var step := area.size.y / 6.0
+		draw_rect(Rect2(area.position.x, area.position.y + band * step, area.size.x, step),
+			Color(0.62, 0.76, 0.8, 0.04 + band * 0.04))
+	var water_y := area.end.y - 40.0
+	draw_rect(Rect2(area.position.x, water_y, area.size.x, backdrop_bounds().end.y - water_y), Color(0.22, 0.48, 0.57, 0.72))
+	for index in range(7):
+		var length := 10.0 + (index % 3) * 6.0
+		var x := area.position.x + fposmod(index * 37.0 + elapsed * 14.0, area.size.x - length)
+		draw_line(Vector2(x, water_y + 6 + (index % 3) * 6), Vector2(x + length, water_y + 6 + (index % 3) * 6),
+			Color(0.77, 0.87, 0.79, 0.5), 1)
+	# Lá ngọc trôi ngang trên vực gợi hướng lướt.
+	for index in range(4):
+		var leaf := Vector2(area.position.x - 30 + fposmod(index * 83.0 + elapsed * 60.0, area.size.x + 60),
+			area.position.y - 70 + index * 9 + sin(elapsed * 2.0 + index) * 4)
+		draw_colored_polygon(PackedVector2Array([leaf, leaf + Vector2(9, -4), leaf + Vector2(17, 0), leaf + Vector2(8, 4)]),
+			Color("#7dd8b9"))
 
 
 func _draw_landmarks(distance: Color) -> void:
@@ -134,10 +214,14 @@ func _draw_slab(slab: Rect2, stone: Color, rim: Color) -> void:
 func _draw_weather() -> void:
 	match biome:
 		&"forest":
-			var water_y := 439.0 if water_is_high() else 486.0
-			draw_rect(Rect2(444, water_y, 240, BACKDROP_BOUNDS.end.y - water_y), Color(0.22, 0.48, 0.57, 0.78))
-			for index in range(24):
-				var drop := Vector2(fposmod(index * 101.0 - elapsed * 100.0, 960.0),
+			if drop_hint.has_area():
+				_draw_drop_hint()
+			if water_zone.has_area():
+				var water_y := water_surface()
+				draw_rect(Rect2(water_zone.position.x, water_y, water_zone.size.x, backdrop_bounds().end.y - water_y),
+					Color(0.22, 0.48, 0.57, 0.78))
+			for index in range(ceili(24 * room_size.x / SCREEN.x)):
+				var drop := Vector2(fposmod(index * 101.0 - elapsed * 100.0, room_size.x),
 					fposmod(index * 67.0 + elapsed * 410.0, 520.0))
 				draw_line(drop, drop + Vector2(-5, 12), Color(0.72, 0.87, 0.95, 0.3))
 		&"snow":

@@ -5,7 +5,7 @@ Mở [atlas.tscn](atlas.tscn) trong Godot 4.7.2 và bấm **F6** để chạy t�
 | Bản đồ | Nội dung có thể thử | Ảnh concept |
 | --- | --- | --- |
 | [Làng Đồi Gió](maps/village.tscn) | Thang tập leo, checkpoint và trạm dịch chuyển đầu tiên | [Sân làng và nhà tập](../../art/concepts/environments/lang-doi-gio.png) |
-| [Rừng Bờ Suối](maps/forest.tscn) | Leo cây, học Lướt Gió, bậc đá qua suối và nước dâng theo nhịp | [Rừng trong mưa](../../art/concepts/environments/rung-bo-suoi-mua.png) |
+| [Rừng Bờ Suối](maps/forest/) | 8 phòng trên khung 6 × 3 màn: leo cây lên tán, xuống hốc học Lướt Gió, vượt vực, rơi xuống suối nước dâng, thả thang dây làm lối tắt về đèn | [Rừng trong mưa](../../art/concepts/environments/rung-bo-suoi-mua.png) |
 | [Hang Rễ Cổ](maps/cave.tscn) | Thang xuống hang, bẫy phi tiêu, hai vách bật tường, trạm dịch chuyển và cửa hầm mở về làng | [Giếng hang và bậc đá](../../art/concepts/environments/hang-re-co.png) |
 | [Đền Trăng](maps/temple.tscn) | Tuyến mái, hành lang có bẫy và đèn làm lộ rương | [Sân đền ban đêm](../../art/concepts/environments/den-trang.png) |
 | [Đèo Tuyết](maps/snow.tscn) | Đá bám chân xen băng trượt và các bậc lên cao | [Dốc băng và chòi nghỉ](../../art/concepts/environments/deo-tuyet.png) |
@@ -13,10 +13,14 @@ Mở [atlas.tscn](atlas.tscn) trong Godot 4.7.2 và bấm **F6** để chạy t�
 
 - [Bản đồ thế giới mới](../../art/concepts/environments/ban-do-the-gioi-tuong-tac.png), [bản đồ chi tiết Rừng Bờ Suối](../../art/concepts/environments/ban-do-khu-tuong-tac.png) và [góc chơi rộng](../../art/concepts/environments/goc-nhin-rong.png). [Ảnh bố cục sáu cảnh](../../art/concepts/environments/anh-ban-chay.png).
 - [Bộ mẫu 2D trong Godot](props.tscn) gồm tám Sprite2D dùng AtlasTexture đặt gốc dưới chân. Có thể sao chép các node này vào một cảnh khác. [Ảnh atlas RGBA](../../art/concepts/environments/bo-mau-dao-cu.png).
+- Rừng Bờ Suối chia thành phòng. Đi qua mép trái/phải, rơi xuống lỗ hoặc leo thang qua mép trên để sang phòng kề, có màn mờ ngắn khi chuyển. Mép vùng không có phòng kề sẽ chặn lại. Sơ đồ và tuyến đi: [map-ui-direction.md](../../docs/research/map-ui-direction.md) mục 7.
+- Trong Rừng: từ Đèn Bờ Suối xuống lỗ sàn tới Hốc Bọ để học Lướt Gió. Vực Lướt Gió cần nhảy rồi lướt; rơi xuống vực sẽ tới Bậc Suối Ngập, không mất máu. Leo rễ cuối Vực lên Cầu Rễ, rơi qua cửa sập về Đèn để thả thang dây (lối tắt hai chiều từ đó).
 - A/D di chuyển, Space nhảy hoặc bật khỏi vách, W/S leo, E tương tác, K Lướt Gió, M xem bản đồ.
 - Kích hoạt trạm ở Làng và Hang bằng E. Khi đã mở cả hai, bấm E lần nữa ở trạm, chọn vùng có trạm đích và bấm **Dịch chuyển**. Checkpoint chỉ đổi khi nghỉ tại đèn.
 - Trong Hang, đi xuống thang và học Bật Tường. Nhảy áp vách trái trong giếng, bấm nhảy khi đang chạm để bật về phải. Khi chạm vách phải, bấm nhảy lần nữa và tiếp tục giữ phải để đáp lên gờ có trạm.
-- Mẫu dùng điểm học kỹ năng để thử địa hình trực tiếp. Tiến trình, checkpoint và trạm được lưu trong `user://map_prototype.cfg` của bản mẫu. Đồ họa cảnh đang ở mức dựng thử bố cục và va chạm, còn PNG concept mô tả chất liệu, ánh sáng và phông nền dự kiến.
+- Kiểm tra tự động: `godot --headless --path . --script res://tests/prototype_rooms.gd`.
+- Chụp từng phòng và bản đồ khu trên màn hình ảo, không bật cửa sổ (dùng Xvfb nếu có, không thì Xephyr gắn vào cửa sổ ẩn): `tools/godot_offscreen.sh --path . --script res://tests/capture_prototype.gd -- <thư mục ra>`.
+- Mẫu dùng điểm học kỹ năng để thử địa hình trực tiếp. Tiến trình, checkpoint, trạm và cờ lối tắt được lưu trong `user://map_prototype.cfg` của bản mẫu (phiên bản 2). Bản lưu cũ vẫn mở được: checkpoint Rừng chuyển về Đèn Bờ Suối, vùng khám phá và ghim cũ của Rừng bị bỏ vì lưới đã đổi. Đồ họa cảnh đang ở mức dựng thử bố cục và va chạm, còn PNG concept mô tả chất liệu, ánh sáng và phông nền dự kiến.
 
 ## Bản đồ tương tác
 

@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestCanopy" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Tán Cây Cổ"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(2, 0)
+room_size = Vector2(960, 540)
+terrain = Array[Rect2]([Rect2(562, 300, 330, 22), Rect2(300, 240, 180, 20), Rect2(900, -40, 100, 620)])
+
+[node name="Tree" type="Node2D" parent="."]
+position = Vector2(540, 560)
+script = ExtResource("2")
+kind = 4
+height = 280.0
+
+[node name="Cache" type="Node2D" parent="."]
+position = Vector2(800, 300)
+script = ExtResource("2")
+kind = 8

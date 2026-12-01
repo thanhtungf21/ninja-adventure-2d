@@ -15,7 +15,7 @@ wall_jump_zone = Rect2(585, 222, 208, 254)
 position = Vector2(72, 300)
 script = ExtResource("2")
 kind = 2
-target = &"forest"
+target = &"forest_chasm"
 caption = "Rừng Bờ Suối"
 
 [node name="Ladder" type="Node2D" parent="."]

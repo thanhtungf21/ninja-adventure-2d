@@ -1,0 +1,35 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="ForestChasm" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Vực Lướt Gió"
+biome = &"forest"
+region = &"forest"
+region_title = "Rừng Bờ Suối"
+cell = Vector2i(4, 1)
+room_size = Vector2(1920, 540)
+terrain = Array[Rect2]([Rect2(-40, 430, 620, 125), Rect2(820, 430, 640, 125), Rect2(1540, 430, 420, 125)])
+drop_hint = Rect2(580, 430, 240, 110)
+
+[node name="Well" type="Node2D" parent="."]
+position = Vector2(1500, 560)
+script = ExtResource("2")
+kind = 3
+height = 200.0
+
+[node name="Roots" type="Node2D" parent="."]
+position = Vector2(1700, 430)
+script = ExtResource("2")
+kind = 3
+height = 460.0
+
+[node name="Cave" type="Node2D" parent="."]
+position = Vector2(1860, 430)
+script = ExtResource("2")
+kind = 2
+target = &"cave"
+caption = "Hang Rễ Cổ"
