@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/glaive.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"steel_glaive"
+display_name = "Đại Đao Thép"
+description = "Lưỡi thép bản rộng, bổ mạnh để ngắt cả đòn có giáp."
+kind = 0
+slot = 1
+rarity = 1
+attack = 22
+stack_max = 1
+color = Color(0.56, 0.60, 0.62, 1)
+weapon = ExtResource("2")

@@ -37,6 +37,7 @@ func run() -> void:
 	world.rng.seed = 7
 
 	await test_starting_weapons()
+	await test_new_weapon_chains()
 	await test_basics()
 	await test_weapon_profile()
 	await test_combo()
@@ -285,6 +286,115 @@ func test_staff() -> void:
 	check(ninja.equipment.get_item(ItemData.Slot.WEAPON) == STAFF, "equipped staff survives save and load")
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
 	await frames(2)
+
+
+func test_new_weapon_chains() -> void:
+	world.save_progress()
+	var saved := SaveGame.read()
+	world.loading = true
+	for pair in [["stream_sabers", "steel_sabers"], ["bamboo_spear", "iron_spear"],
+			["grass_sickle", "steel_sickle"], ["wood_glaive", "steel_glaive"]]:
+		var common := ItemDB.find(pair[0])
+		var good := ItemDB.find(pair[1])
+		check(good != null and good.rarity == ItemData.Rarity.GOOD and good.weapon == common.weapon,
+			"%s shares its common weapon's profile and loads as Good" % pair[1])
+		ninja.equipment.set_item(ItemData.Slot.WEAPON, good)
+		ninja.equipment.load_save(ninja.equipment.to_save())
+		check(ninja.equipment.get_item(ItemData.Slot.WEAPON) == good, "%s round-trips through equipment saves" % pair[1])
+
+	var spot := Vector2(610, world.GROUND_Y)
+	for enemy in world.enemies:
+		enemy.retire()
+	await settle(spot)
+	ninja.facing = 1.0
+	var beetle := Beetle.new(world.BEETLE, spot + Vector2(48, 0), 545.0, 740.0)
+	world.add_child(beetle)
+	beetle.set_physics_process(false)
+	var mushroom := Mushroom.new(world.MUSHROOM, spot + Vector2(110, 0), 545.0, 740.0)
+	world.add_child(mushroom)
+	mushroom.set_physics_process(false)
+
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, ItemDB.find("stream_sabers"))
+	await tap("attack", 0)
+	var indices: Array[int] = []
+	for step in range(4):
+		indices.append(ninja.combo_index)
+		if step == 3:
+			break
+		await wait_for(func() -> bool: return ninja.attack_box.active, 20)
+		await tap("attack", 0)
+		await wait_for(func() -> bool: return ninja.combo_index == step + 1, 35)
+	check(indices == [0, 1, 2, 3], "sabers chain four attacks from input (%s)" % str(indices))
+	check(ninja.is_finisher() and ninja.swing.sweep_shape == ComboStep.SweepShape.CROSS
+		and ninja.attack_box.damage == 12 and ninja.attack_box.knockback.x == 200.0,
+		"sabers finish with a heavier cross slash")
+	await frames(40)
+	check(beetle.health.current == 1, "four common saber hits leave the 40 HP beetle at 1 HP")
+	await tap("attack", 0)
+	check(ninja.combo_index == 0, "sabers restart from swing one")
+	await frames(28)
+	check(beetle.is_defeated(), "the fifth saber hit defeats the beetle")
+	await tap("attack", 35)
+	await tap("attack", 0)
+	check(ninja.combo_index == 0, "a late saber press restarts the chain")
+	await frames(30)
+
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, ItemDB.find("bamboo_spear"))
+	var high_target := Hurtbox.new(Layers.ENEMY_HURTBOX, Vector2(10, 10), Vector2.ZERO)
+	high_target.position = spot + Vector2(110, -40)
+	world.add_child(high_target)
+	await tap("attack", 0)
+	var shape := ninja.attack_box.shape.size
+	var center := ninja.attack_box.collider.position
+	check(shape == Vector2(120, 20) and center == Vector2(60, -20), "spear covers x 0–120 and y −30…−10")
+	await wait_for(func() -> bool: return ninja.attack_box.active, 20)
+	check(ninja.visual_pose() == &"thrust" and high_target not in ninja.attack_box.get_overlapping_areas(),
+		"spear thrust pose is active and the raised hurtbox is outside the hit area")
+	await frames(35)
+	check(mushroom.health.current == 9, "spear strikes a grounded mushroom 110 px away")
+	high_target.queue_free()
+
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, ItemDB.find("grass_sickle"))
+	for distance in [60.0, 20.0, -60.0]:
+		mushroom.health.refill()
+		hold(mushroom, spot.x + distance)
+		mushroom.set_physics_process(true)
+		ninja.facing = signf(distance)
+		ninja.combo_timer = 0.2
+		ninja.combo_next = 1
+		await tap("attack", 22)
+		var expected := minf(absf(distance), 28.0) * signf(distance)
+		var actual := mushroom.position.x - spot.x
+		check(mushroom.health.current == 8 and absf(actual - expected) <= 4.0,
+			"sickle pulls from %s px to %s px (actual %.1f)" % [distance, expected, actual])
+		await frames(10)
+
+	beetle.revive()
+	charge_at(beetle, spot.x + 50.0, 1.0)
+	ninja.facing = 1.0
+	ninja.combo_timer = 0.2
+	ninja.combo_next = 1
+	await tap("attack", 25)
+	check(beetle.health.current == 28 and beetle.phase == Enemy.Phase.ATTACK
+		and is_equal_approx(beetle.position.x, spot.x + 50.0), "armored beetle takes sickle damage and resists the pull")
+
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, ItemDB.find("wood_glaive"))
+	mushroom.health.refill()
+	hold(mushroom, spot.x + 45.0)
+	await frames(5)
+	await tap("attack", 0)
+	Input.action_press("move_left")
+	var active := await wait_for(func() -> bool: return ninja.attack_box.active, 20)
+	check(active and is_equal_approx(ninja.position.x, spot.x) and ninja.facing == 1.0,
+		"glaive stays planted and facing forward when the hitbox goes live")
+	Input.action_release("move_left")
+	await frames(20)
+	check(beetle.phase == Enemy.Phase.HITSTUN and not beetle.hitbox.active and beetle.health.current == 8,
+		"glaive breaks a charging beetle's armor and disables its hitbox")
+	check(mushroom.is_defeated(), "common glaive defeats a full-health mushroom in one attack")
+	check(SaveGame.write(saved), "restore the save before the weapon trials")
+	await reload()
+	await frames(8)
 
 
 func test_weapon_quality() -> void:

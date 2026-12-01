@@ -16,6 +16,7 @@ const ITEMS: Array[ItemData] = [
 	preload("res://items/data/steel_sabers.tres"),
 	preload("res://items/data/iron_spear.tres"),
 	preload("res://items/data/steel_sickle.tres"),
+	preload("res://items/data/steel_glaive.tres"),
 	preload("res://items/data/cloth_hat.tres"),
 	preload("res://items/data/cloth_armor.tres"),
 	preload("res://items/data/grass_boots.tres"),
