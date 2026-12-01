@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/sword.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gold_bamboo_sword"
+display_name = "Kiếm Kim Trúc"
+description = "Lưỡi tre ánh vàng, chuôi quấn đỏ. Mỗi nhát chém nặng hơn Kiếm Tre."
+kind = 0
+slot = 1
+rarity = 2
+attack = 16
+color = Color(0.91, 0.76, 0.35, 1)
+weapon = ExtResource("2")
+trail_color = Color(1, 0.81, 0.33, 1)

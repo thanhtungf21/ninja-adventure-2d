@@ -4,7 +4,9 @@ extends Resource
 
 enum Kind { EQUIPMENT, MATERIAL, CONSUMABLE, QUEST }
 enum Slot { NONE, WEAPON, HAT, ARMOR, BOOTS }
-enum Rarity { COMMON, RARE }
+enum Rarity { COMMON, GOOD, RARE, LEGENDARY }
+
+const RARITY_NAMES := ["Thường", "Tốt", "Hiếm", "Truyền thuyết"]
 
 const SLOT_NAMES := {
 	Slot.NONE: "",
@@ -37,6 +39,10 @@ const KIND_NAMES := {
 @export var color := Color.WHITE
 ## Swing timing and reach (WEAPON slot only). Empty means the unarmed profile.
 @export var weapon: WeaponProfile
+## Transparent keeps the profile's default trail palette.
+@export var trail_color := Color.TRANSPARENT
+@export var effects: Array[WeaponEffect] = []
+@export var effect_description := ""
 
 
 func is_equipment() -> bool:

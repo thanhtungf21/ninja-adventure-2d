@@ -352,7 +352,7 @@ func detail_rect() -> Rect2:
 func draw_character(font: Font) -> void:
 	Palette.panel(self, Rect2(50, 84, 300, 207), Palette.PANEL_DEEP)
 	draw_rect(Rect2(117, 145, 96, 72), Palette.PANEL)
-	ActorArt.ninja(self, 1.0, &"idle", 0.0, ninja.equipment, false, 1.63, Vector2(157, 211))
+	ActorArt.ninja(self, ninja.equipment.get_item(ItemData.Slot.WEAPON), 1.0, &"idle", 0.0, ninja.equipment, false, 1.63, Vector2(157, 211))
 	for slot in DOLL:
 		var item := ninja.equipment.get_item(slot)
 		draw_item_slot(font, doll_rect(slot), item, 1, focus == Focus.EQUIPMENT and equip_focus == slot, ItemData.SLOT_NAMES[slot])
@@ -428,8 +428,8 @@ func draw_item_slot(font: Font, rect: Rect2, item: ItemData, count: int, selecte
 	elif empty_label != "":
 		draw_string(font, rect.position + Vector2(0, rect.size.y / 2.0 + 5), empty_label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 12, Palette.EMPTY.lightened(0.3))
 	var border := Palette.BORDER
-	if item != null and item.rarity == ItemData.Rarity.RARE:
-		border = Palette.RARE
+	if item != null:
+		border = Palette.rarity_color(item.rarity)
 	draw_rect(rect, border, false, 2.0)
 	if selected:
 		# Thick bright frame plus corner ticks so focus does not rely on colour alone.
@@ -453,9 +453,12 @@ func draw_detail(font: Font, rect: Rect2) -> void:
 		draw_string(font, Vector2(x, rect.position.y + 30), "Ô trống", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.WHITE)
 		draw_multiline_string(font, Vector2(x, rect.position.y + 61), "Chọn vật phẩm hoặc trang bị để xem chỉ số.", HORIZONTAL_ALIGNMENT_LEFT, width, 14, -1, Palette.MUTED)
 		return
-	var title_color := Palette.RARE if item.rarity == ItemData.Rarity.RARE else Palette.WHITE
+	var title_color := Palette.rarity_color(item.rarity)
 	draw_string(font, Vector2(x, rect.position.y + 30), item.display_name, HORIZONTAL_ALIGNMENT_LEFT, width, 19, title_color)
-	draw_string(font, Vector2(x, rect.position.y + 52), item.type_label(), HORIZONTAL_ALIGNMENT_LEFT, width, 13, Palette.ACCENT)
+	var type_label := item.type_label()
+	if item.slot == ItemData.Slot.WEAPON:
+		type_label += " · " + ItemData.RARITY_NAMES[item.rarity]
+	draw_string(font, Vector2(x, rect.position.y + 52), type_label, HORIZONTAL_ALIGNMENT_LEFT, width, 13, Palette.ACCENT)
 	var y := rect.position.y + 80
 	var worn: ItemData = null
 	var is_worn := tab == Tab.CHARACTER and focus == Focus.EQUIPMENT
@@ -469,6 +472,10 @@ func draw_detail(font: Font, rect: Rect2) -> void:
 	if worn != null:
 		draw_string(font, Vector2(x, y), "So với %s đang mặc" % worn.display_name, HORIZONTAL_ALIGNMENT_LEFT, width, 12, Palette.MUTED)
 		y += 22
+	if not item.effect_description.is_empty():
+		var effect_color := item.trail_color if item.trail_color.a > 0.0 else title_color
+		draw_multiline_string(font, Vector2(x, y), item.effect_description, HORIZONTAL_ALIGNMENT_LEFT, width, 13, -1, effect_color)
+		y += 24
 	y += 8
 	draw_multiline_string(font, Vector2(x, y), item.description, HORIZONTAL_ALIGNMENT_LEFT, width, 14, -1, Palette.MUTED)
 

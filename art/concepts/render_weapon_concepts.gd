@@ -141,7 +141,7 @@ class Sheet extends Node2D:
 			draw_set_transform(feet + Vector2(0, -29) * PREVIEW_SCALE, 0.0, Vector2(PREVIEW_SCALE, PREVIEW_SCALE))
 			SlashFx.draw(self, row.sweep, row.radius, Color(trail, 0.85), trail.darkened(0.25))
 			draw_set_transform(Vector2.ZERO)
-		ActorArt.ninja(self, 1.0, pose, 0.0, equipment, false, PREVIEW_SCALE * 2.0, feet)
+		ActorArt.ninja(self, equipment.get_item(ItemData.Slot.WEAPON), 1.0, pose, 0.0, equipment, false, PREVIEW_SCALE * 2.0, feet)
 		WeaponArt.draw(self, id, hand, angle, weapon_scale)
 
 	func effect_bits(at: Vector2, color: Color) -> void:

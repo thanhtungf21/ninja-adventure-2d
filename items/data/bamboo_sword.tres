@@ -15,3 +15,4 @@ attack = 10
 stack_max = 1
 color = Color(0.56, 0.85, 0.5, 1)
 weapon = ExtResource("2")
+trail_color = Color(0.82, 0.92, 0.54, 1)

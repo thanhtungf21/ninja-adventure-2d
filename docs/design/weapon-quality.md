@@ -1,7 +1,9 @@
 # Thiết kế: phẩm chất vũ khí và hiệu ứng đặc biệt
 
-Loại: thiết kế (design). Cập nhật: 2026-12-01. Trạng thái: chấp nhận phương án A (2026-12-01), chưa làm.
+Loại: thiết kế (design). Cập nhật: 2026-12-01. Trạng thái: đã tích hợp Kiếm và Côn theo phương án A. Các món Hiếm còn lại chờ bộ đòn W3, W5, W6 và W7.
 Quyết định: [ADR-0011](../adr/0011-weapon-quality-and-effects.md). Loại vũ khí và bộ đòn: [weapons.md](weapons.md). Mô hình: [art/concepts/weapons_v2.png](../../art/concepts/weapons_v2.png). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md) bước W8.
+
+Bọ gác cổng làm rơi Kiếm Kim Trúc và Lôi Côn nếu món tương ứng chưa nằm trong túi, trên tay hoặc trên đất. Người chơi dùng save cũ vẫn có thể lấy hai món khi đánh lại Bọ gác cổng.
 
 ## 1. Mục tiêu
 
@@ -18,7 +20,7 @@ Quyết định: [ADR-0011](../adr/0011-weapon-quality-and-effects.md). Loại v
 | Hiếm | `Palette.RARE` | bằng Tốt **+ 1 hiệu ứng**, hoặc ~1.6× Tốt **không** hiệu ứng | 0–1 | Lôi Côn +12 choáng · Kiếm Kim Trúc +16 |
 | Truyền thuyết (sau) | `Palette.XP` | bằng Hiếm + 2 hiệu ứng hoặc hiệu ứng mạnh | 1–2 | Chưa làm |
 
-Mã hiện tại có `ItemData.Rarity { COMMON, RARE }` và Kiếm Tre đang là `1`. Đổi thành `{ COMMON, GOOD, RARE, LEGENDARY }` thì Kiếm Tre (`1`) tự thành Tốt, đúng ý; save chỉ lưu ID nên không ảnh hưởng. `demo/game_menu.gd` (dòng 431, 456) đang tô màu theo `RARE` phải sửa theo bảng trên.
+Kiếm Tre và Côn Lim giữ `rarity = 1` trong tài nguyên và được đọc là Tốt. Save vẫn tra cứu theo ID món.
 
 ## 3. Danh sách món (18 món, khớp mô hình bản 2)
 
@@ -83,7 +85,7 @@ Theo luật đọc hình của dự án: không che dấu "!" báo đòn của q
 
 ```
 ItemData                          — thêm
-  quality := Rarity.COMMON        — đổi tên/giá trị enum như mục 2
+  rarity := Rarity.COMMON         — giữ tên trường đã lưu trong tài nguyên
   trail_color: Color              — trong suốt = dùng màu của profile
   effects: Array[WeaponEffect]
 
@@ -96,16 +98,16 @@ WeaponEffect (Resource)           — mới, items/weapon_effect.gd
   cooldown: float                 — hồi theo từng quái (choáng, trói)
 
 StatusEffects (Node, con của Enemy) — mới, combat/status_effects.gd
-  apply(effect, source)
-  _physics_process: trừ máu theo thời gian, hết hạn
+  apply(effect)
+  advance(delta) — Enemy gọi sau hitstop để cập nhật tick, hết hạn và hồi
   speed_scale() → Enemy nhân vào move_speed, attack_speed
-  can_act() → false khi trói/trên không do hất tung
   signal ticked(damage, kind) → ImpactFx vẽ số nhỏ
 ```
 
-- `Ninja._on_strike` thêm: lấy `effects` của vũ khí đang cầm (chốt lúc bắt đầu đòn như `swing`), áp cho quái theo `trigger` (`ON_FINISHER` dùng `is_finisher()`).
+- `Ninja._start_attack` chốt món, sát thương và điều kiện nhát kết. `Enemy._on_hit` dùng dữ liệu trên hitbox để áp hiệu ứng và xét giáp lúc đòn chạm.
 - `Enemy` đọc `StatusEffects` trong `_physics_process`; choáng dùng `Phase.STUNNED` có sẵn.
-- Save không đổi: vẫn lưu ID món.
+- Trói khóa vận tốc ngang và vẫn cho quái đánh trong tầm. Hất tung chặn khởi đòn đến lúc đáp đất. Đánh thêm làm mới hạn độc và chảy máu, giữ thời điểm tick kế tiếp. Hạt chảy máu theo `blood_style`.
+- Save vẫn lưu ID món.
 
 ### Kiểm thử (khi làm)
 

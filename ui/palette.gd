@@ -16,8 +16,17 @@ const XP := Color("#efbe7c")
 const EMPTY := Color("#3c5259")
 const WARN := Color("#ffaa94")
 const GOOD := Color("#a9deb0")
+const POISON := Color("#d6abf1")
 const RARE := Color("#a7c7ef")
 const INK := Color("#19272d")
+
+
+static func rarity_color(rarity: ItemData.Rarity) -> Color:
+	match rarity:
+		ItemData.Rarity.GOOD: return GOOD
+		ItemData.Rarity.RARE: return RARE
+		ItemData.Rarity.LEGENDARY: return XP
+		_: return MUTED
 
 
 static func panel(canvas: CanvasItem, rect: Rect2, fill := PANEL) -> void:

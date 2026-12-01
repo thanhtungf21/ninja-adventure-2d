@@ -47,7 +47,7 @@ const BEETLE_IDLE := Rect2(653, 981, 234, 124)
 const BEETLE_READY := Rect2(965, 996, 249, 108)
 
 
-static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO) -> void:
+static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO) -> void:
 	var pose_key := pose
 	var angle := 0.0
 	var offset := Vector2.ZERO
@@ -75,7 +75,6 @@ static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: flo
 	var region: Rect2 = frame[0]
 	var pivot: Vector2 = frame[1]
 	var sword: PackedVector2Array = PackedVector2Array(frame[2])
-	var weapon := equipment.get_item(ItemData.Slot.WEAPON)
 	var loose := uses_loose_sprite(weapon)
 	var compression := 0.68 if crouched and pose_key != &"crouch" else 1.0
 	var visual_scale := factor * scale / 2.0
@@ -116,7 +115,12 @@ static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: flo
 
 ## True for weapons drawn as a loose sprite in the hand instead of the sword painted into the atlas.
 static func uses_loose_sprite(weapon: ItemData) -> bool:
-	return weapon != null and weapon.weapon != null and weapon.weapon.type != WeaponProfile.Type.SWORD and weapon.weapon.type != WeaponProfile.Type.UNARMED
+	if weapon == null or weapon.weapon == null:
+		return false
+	match weapon.weapon.type:
+		WeaponProfile.Type.UNARMED: return false
+		WeaponProfile.Type.SWORD: return weapon.id == &"gold_bamboo_sword"
+		_: return true
 
 
 static func draw_patch(canvas: CanvasItem, source: PackedVector2Array, pivot: Vector2, tint: Color) -> void:
@@ -139,25 +143,25 @@ static func draw_hat(canvas: CanvasItem, color: Color, region: Rect2, pivot: Vec
 	canvas.draw_line(tip + Vector2(-42, 39), tip + Vector2(44, 39), color.lightened(0.18), 6)
 
 
-static func mushroom(canvas: CanvasItem, face: float, phase: int, motion: float, flash: float) -> void:
+static func mushroom(canvas: CanvasItem, face: float, phase: int, motion: float, flash: float, tint := Color.WHITE) -> void:
 	var staged := phase == Enemy.Phase.WINDUP or phase == Enemy.Phase.RECOVER
 	var rect := MUSHROOM_READY if staged else MUSHROOM_IDLE
 	var lift := -3.0 if phase == Enemy.Phase.ATTACK else -roundf(absf(sin(motion)) * 2)
 	var base := Vector2(rect.get_center().x, 1096)
 	var stretch := Vector2(0.345, 0.405 if staged else 0.345)
 	canvas.draw_set_transform(Vector2(0, lift), 0.025 * sin(motion) * face, Vector2(face, 1))
-	canvas.draw_texture_rect_region(ATLAS, Rect2((rect.position - base) * stretch, rect.size * stretch), rect, flash_tint(flash))
+	canvas.draw_texture_rect_region(ATLAS, Rect2((rect.position - base) * stretch, rect.size * stretch), rect, flash_tint(flash) * tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func beetle(canvas: CanvasItem, face: float, phase: int, motion: float, flash: float) -> void:
+static func beetle(canvas: CanvasItem, face: float, phase: int, motion: float, flash: float, tint := Color.WHITE) -> void:
 	var staged := phase == Enemy.Phase.WINDUP or phase == Enemy.Phase.ATTACK or phase == Enemy.Phase.RECOVER
 	var rect := BEETLE_READY if staged else BEETLE_IDLE
 	var lift := 0.0 if staged else -roundf(absf(sin(motion)) * 2)
 	var base := Vector2(rect.get_center().x, 1096)
 	var stretch := Vector2(0.365, 0.365)
 	canvas.draw_set_transform(Vector2(0, lift), 0.02 * sin(motion) * face if not staged else 0.0, Vector2(-face, 1))
-	canvas.draw_texture_rect_region(ATLAS, Rect2((rect.position - base) * stretch, rect.size * stretch), rect, flash_tint(flash))
+	canvas.draw_texture_rect_region(ATLAS, Rect2((rect.position - base) * stretch, rect.size * stretch), rect, flash_tint(flash) * tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

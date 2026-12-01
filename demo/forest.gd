@@ -14,6 +14,10 @@ const CLOTH_ARMOR := preload("res://items/data/cloth_armor.tres")
 const GRASS_BOOTS := preload("res://items/data/grass_boots.tres")
 const BAMBOO_STAFF := preload("res://items/data/bamboo_staff.tres")
 const IRONWOOD_STAFF := preload("res://items/data/ironwood_staff.tres")
+const RARE_GUARD_REWARDS: Array[ItemData] = [
+	preload("res://items/data/gold_bamboo_sword.tres"),
+	preload("res://items/data/thunder_staff.tres"),
+]
 
 const GROUND_Y := 416.0
 const START_X := 110.0
@@ -123,6 +127,8 @@ func _ready() -> void:
 func spawn_enemy(enemy: Enemy) -> Enemy:
 	enemy.target = ninja
 	enemy.defeated.connect(_on_enemy_defeated)
+	enemy.status_tick.connect(_on_enemy_status_tick)
+	enemy.status_impact.connect(_on_enemy_status_impact)
 	add_child(enemy)
 	enemies.append(enemy)
 	return enemy
@@ -136,12 +142,26 @@ func _on_enemy_defeated(enemy: Enemy) -> void:
 	if not enemy.bonus_given:
 		enemy.bonus_given = true
 		drops.append_array(enemy.bonus_drops)
+	# Also grant these rewards when an older save already recorded the old guard bonus.
+	if enemy == guard_beetle:
+		for item in RARE_GUARD_REWARDS:
+			if not _has_weapon_reward(item):
+				drops.append(item)
 	for index in range(enemy.data.loot_items.size()):
 		if rng.randf() < enemy.data.loot_chances[index]:
 			drops.append(enemy.data.loot_items[index])
 	for index in range(drops.size()):
 		var offset := (index - (drops.size() - 1) / 2.0) * 26.0
 		spawn_pickup(drops[index], Vector2(enemy.position.x + offset, GROUND_Y - 16.0))
+
+
+func _has_weapon_reward(item: ItemData) -> bool:
+	if ninja.equipment.get_item(ItemData.Slot.WEAPON) == item or ninja.inventory.count_of(item) > 0:
+		return true
+	for pickup in pickups():
+		if pickup.item == item:
+			return true
+	return false
 
 
 func spawn_pickup(item: ItemData, spot: Vector2, count := 1) -> Pickup:
@@ -350,6 +370,16 @@ func update_camera() -> void:
 func _on_ninja_struck(point: Vector2, dir: float, enemy: Enemy, damage: int, finisher: bool, skill: bool) -> void:
 	var kind := ImpactFx.Kind.SKILL if skill else (ImpactFx.Kind.FINISHER if finisher else ImpactFx.Kind.NORMAL)
 	impact_fx.enemy_hit(point, dir, enemy.global_position.y, enemy.data.hit_colors, damage, kind, enemy.health.is_dead())
+
+
+func _on_enemy_status_tick(enemy: Enemy, damage: int, kind: WeaponEffect.Kind) -> void:
+	var point := enemy.global_position - Vector2(0, 20)
+	impact_fx.periodic_hit(point, GROUND_Y, enemy.data.hit_colors, damage, kind)
+
+
+func _on_enemy_status_impact(enemy: Enemy, kind: WeaponEffect.Kind, landed: bool) -> void:
+	var point := enemy.global_position - Vector2(0, 3 if landed else 20)
+	impact_fx.status_hit(point, GROUND_Y, kind, landed)
 
 
 func _on_ninja_hurt(point: Vector2, dir: float, damage: int) -> void:

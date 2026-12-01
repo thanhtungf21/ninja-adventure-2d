@@ -18,7 +18,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | W5 | Thương + pose `thrust` | W1, ADR-0008 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
 | W6 | Liềm: nhát 2 kéo quái (knockback âm) | W1, ADR-0008 | Quái bị ngắt thì trượt về phía người chơi | ⬜ |
 | W7 | Đại đao: `breaks_armor`, `lock_move` | W1 | Ngắt được Bọ đang húc | ⬜ |
-| W8 | Phẩm chất + hiệu ứng đặc biệt (ADR-0011): `WeaponEffect`, trạng thái trên quái, màu vệt theo món | W1, ADR-0011 | Bảng kiểm trong weapon-quality.md | ⬜ (đã chọn A) |
+| W8 | Phẩm chất + hiệu ứng đặc biệt (ADR-0011): `WeaponEffect`, trạng thái trên quái, màu vệt theo món | W1, ADR-0011. Bốn món còn lại chờ W3, W5, W6, W7 | Bảng kiểm trong weapon-quality.md | 🔶 Nền trạng thái, Kiếm Kim Trúc và Lôi Côn đã vào game |
 
 ## F. Cảm giác đánh
 
@@ -55,3 +55,5 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 - 2026-12-01: Mô hình vũ khí bản 1 (`art/concepts/weapons_v1.png`, `art/weapon_art.gd`), chờ duyệt trước F3/W2.
 - 2026-12-01: W2 xong: `staff.tres` (2 nhát), Côn Tre (Nấm thứ hai rơi) và Côn Lim (Bọ gác cổng rơi), vũ khí không phải kiếm vẽ bằng ảnh rời tại điểm nắm (`ActorArt.GRIPS`), icon túi dùng chính ảnh đó. Smoke test kiểm luật cân bằng cho từng profile.
 - 2026-12-01: Mô hình bản 2 theo góp ý: Song đao, Thương, Đại đao, Liềm, bỏ Quạt sắt; 18 món theo 3 phẩm chất (`art/concepts/weapons_v2.png`). Thêm thiết kế phẩm chất và hiệu ứng (weapon-quality.md, ADR-0011).
+
+- 2026-12-01: W8 đã tích hợp phẩm chất, màu vệt, trạng thái trên quái và hai món Hiếm dùng profile Kiếm/Côn. Bọ gác cổng rơi cả hai món, kể cả với save đã nhận phần thưởng cũ.

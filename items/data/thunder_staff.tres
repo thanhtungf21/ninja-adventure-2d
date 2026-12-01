@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/staff.tres" id="2"]
+[ext_resource type="Script" path="res://items/weapon_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="stun"]
+script = ExtResource("3")
+kind = 1
+trigger = 1
+duration = 0.8
+cooldown = 3.0
+
+[resource]
+script = ExtResource("1")
+id = &"thunder_staff"
+display_name = "Lôi Côn"
+description = "Hai đầu bọc thép khắc vân sét."
+kind = 0
+slot = 1
+rarity = 2
+attack = 12
+color = Color(0.56, 0.83, 1, 1)
+weapon = ExtResource("2")
+trail_color = Color(0.56, 0.83, 1, 1)
+effects = Array[ExtResource("3")]([SubResource("stun")])
+effect_description = "Nhát kết gây choáng 0,8 giây."

@@ -5,6 +5,36 @@ const ActorArt := preload("res://art/actor_art.gd")
 const WeaponArt := preload("res://art/weapon_art.gd")
 
 const PIXELS := {
+	&"status_star": [
+		"...#...",
+		"...#...",
+		"..###..",
+		"#######",
+		"..###..",
+		"...#...",
+		"...#...",
+	],
+	&"status_bleed": [
+		"..#..",
+		".###.",
+		".###.",
+		"#####",
+		".###.",
+	],
+	&"status_poison": [
+		".###.",
+		"##..#",
+		"#...#",
+		"#...#",
+		".###.",
+	],
+	&"status_vines": [
+		".##.....##..",
+		"...##.##....",
+		"##..###..###",
+		"..###..###..",
+		"###.......##",
+	],
 	&"left": [
 		".....##.....",
 		"....###.....",
@@ -229,9 +259,10 @@ const PIXELS := {
 
 static func draw(canvas: CanvasItem, id: StringName, rect: Rect2, color: Color, shaded := false) -> void:
 	var pattern: Array = PIXELS[id]
-	var unit := floorf(minf(rect.size.x / 12.0, rect.size.y / float(pattern.size())))
+	var columns := float(String(pattern[0]).length())
+	var unit := floorf(minf(rect.size.x / columns, rect.size.y / float(pattern.size())))
 	unit = maxf(unit, 1.0)
-	var start := (rect.get_center() - Vector2(12.0, pattern.size()) * unit * 0.5).round()
+	var start := (rect.get_center() - Vector2(columns, pattern.size()) * unit * 0.5).round()
 	for y in range(pattern.size()):
 		var row: String = pattern[y]
 		var x := 0

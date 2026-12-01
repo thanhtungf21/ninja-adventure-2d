@@ -5,6 +5,10 @@ extends Area2D
 signal hit_landed(hurtbox: Hurtbox)
 
 var damage := 1
+## Captured by the attacker when a basic swing starts.
+var weapon_effects: Array[WeaponEffect] = []
+var finisher := false
+var breaks_armor := false
 ## x is pushed away from the hitbox, y is applied as is (negative = up).
 var knockback := Vector2(160, -120)
 var source: Node

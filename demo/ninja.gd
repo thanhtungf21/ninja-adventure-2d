@@ -76,6 +76,7 @@ var weapon_profile: WeaponProfile = UNARMED
 ## Step and profile captured when the current basic attack started, so a swap never changes a swing midway.
 var swing: ComboStep = UNARMED.step(0)
 var swing_profile: WeaponProfile = UNARMED
+var swing_item: ItemData
 ## Index of the current (or last) step in the combo chain.
 var combo_index := 0
 ## Step that the next press continues with while combo_timer > 0.
@@ -316,6 +317,9 @@ func _buffer_inputs() -> void:
 
 ## Opens the window for the next step; a queued press fires it right away.
 func _finish_swing() -> void:
+	if equipment.get_item(ItemData.Slot.WEAPON) != swing_item:
+		_break_combo()
+		return
 	combo_next = combo_index + 1
 	if combo_next >= swing_profile.steps.size():
 		combo_next = 0
@@ -368,6 +372,7 @@ static func contact_point(source: Hitbox, target: Hurtbox) -> Vector2:
 
 func _start_attack() -> void:
 	swing_profile = weapon_profile
+	swing_item = equipment.get_item(ItemData.Slot.WEAPON)
 	combo_index = combo_next if combo_timer > 0.0 else 0
 	combo_timer = 0.0
 	combo_queued = false
@@ -377,6 +382,9 @@ func _start_attack() -> void:
 	attack_box.set_box(size, Vector2(facing * swing.reach, -size.y / 2.0 - swing.lift))
 	attack_box.knockback = swing.knockback
 	attack_box.damage = roundi(stats.attack * swing.damage_mult)
+	attack_box.weapon_effects = swing_item.effects if swing_item != null else []
+	attack_box.finisher = is_finisher()
+	attack_box.breaks_armor = swing.breaks_armor
 
 
 ## Tries to use the skill in `slot`. Returns true when it fired.
@@ -443,9 +451,12 @@ func has_skill(id: StringName) -> bool:
 func _on_equipment_changed() -> void:
 	stats.recalc(equipment)
 	health.set_max(stats.max_health)
-	attack_box.damage = stats.attack
+	if action != Action.ATTACK:
+		attack_box.damage = stats.attack
 	var weapon := equipment.get_item(ItemData.Slot.WEAPON)
 	weapon_profile = weapon.weapon if weapon != null and weapon.weapon != null else UNARMED
+	if action != Action.ATTACK and combo_next > 0 and weapon != swing_item:
+		_break_combo()
 
 
 ## Uses the bag item at `index`. Returns a message for the menu.
@@ -533,7 +544,8 @@ func _draw() -> void:
 	var lunge := Vector2.ZERO
 	if action == Action.ATTACK and swing.is_active(action_time):
 		lunge.x = action_dir * swing.lunge
-	ActorArt.ninja(self, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
+	var drawn_weapon := swing_item if action == Action.ATTACK else equipment.get_item(ItemData.Slot.WEAPON)
+	ActorArt.ninja(self, drawn_weapon, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
 		visual_pose(), stride, equipment, crouching, 2.0, lunge)
 
 	if blocking or block_flash > 0.0 or parry_flash > 0.0:
@@ -550,7 +562,12 @@ func _draw() -> void:
 		var center_y := -15.0 if crouching else -29.0
 		var radius := swing.sweep_radius_low if crouching else swing.sweep_radius
 		draw_set_transform(Vector2(0, center_y - swing.lift), deg_to_rad(swing.sweep_angle) * action_dir, Vector2(action_dir, 1))
-		SlashFx.draw(self, swing.sweep_shape, radius, swing_profile.sweep_color, swing_profile.sweep_edge_color)
+		var sweep_color := swing_profile.sweep_color
+		var edge_color := swing_profile.sweep_edge_color
+		if swing_item != null and swing_item.trail_color.a > 0.0:
+			sweep_color = swing_item.trail_color
+			edge_color = sweep_color.darkened(0.22)
+		SlashFx.draw(self, swing.sweep_shape, radius, sweep_color, edge_color)
 		draw_set_transform(Vector2.ZERO)
 	elif action == Action.CAST and current_skill != null:
 		var progress := action_time / maxf(action_length, 0.01)

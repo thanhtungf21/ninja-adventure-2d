@@ -24,6 +24,8 @@ enum SweepShape { ARC, LONG_ARC, STAB, CHOP }
 @export var damage_mult := 1.0
 ## x is pushed away from the attacker, y is applied as is (negative = up).
 @export var knockback := Vector2(170, -90)
+## Lets this step interrupt an armored charge.
+@export var breaks_armor := false
 ## Freeze on hit, seconds, for both the player and the enemy struck. Kills freeze longer.
 @export var hitstop := 0.04
 ## Camera shake in pixels when this swing lands. 0 = only kills shake.

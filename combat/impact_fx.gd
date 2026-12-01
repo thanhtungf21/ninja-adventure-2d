@@ -3,7 +3,7 @@ extends Node2D
 ## Hit feedback drawn in the world: sparks at the contact point, bits flying off
 ## (coloured by material, or red) and damage numbers. Pure drawing, no physics.
 
-enum Kind { NORMAL, FINISHER, SKILL, PLAYER }
+enum Kind { NORMAL, FINISHER, SKILL, PLAYER, BLEED, POISON }
 
 const MAX_BITS := 96
 const SPARK_LIFE := 0.10
@@ -41,6 +41,30 @@ func enemy_hit(point: Vector2, dir: float, floor_y: float, colors: PackedColorAr
 	var count := rng.randi_range(16, 20) if kill else rng.randi_range(6, 10)
 	spray(point, dir, floor_y, palette, count)
 	number(point + Vector2(0, -24), damage, kind)
+
+
+func periodic_hit(point: Vector2, floor_y: float, colors: PackedColorArray, damage: int, kind: WeaponEffect.Kind) -> void:
+	if kind == WeaponEffect.Kind.BLEED:
+		var palette := PackedColorArray(RED_BLOOD) if GameFeel.blood_style == GameFeel.BloodStyle.RED else colors
+		spray(point, 1.0, floor_y, palette, 2)
+		number(point + Vector2(0, -25), damage, Kind.BLEED)
+	elif kind == WeaponEffect.Kind.POISON:
+		spray(point, 1.0, floor_y, PackedColorArray([Color("#d6e08a")]), 1)
+		number(point + Vector2(0, -25), damage, Kind.POISON)
+
+
+func status_hit(point: Vector2, floor_y: float, kind: WeaponEffect.Kind, landed: bool) -> void:
+	var tint: Color
+	match kind:
+		WeaponEffect.Kind.STUN:
+			tint = Palette.MANA
+			if GameFeel.particles != GameFeel.Particles.OFF:
+				sparks.append({"at": point, "dir": -1.0, "age": 0.0, "ring": false, "angle": -0.25, "tint": tint})
+		WeaponEffect.Kind.SLOW, WeaponEffect.Kind.ROOT: tint = Palette.GOOD
+		WeaponEffect.Kind.LAUNCH: tint = Color("#b99c76") if landed else Palette.XP
+		WeaponEffect.Kind.POISON: tint = Color("#d6e08a")
+		_: return
+	spray(point, -1.0, floor_y, PackedColorArray([tint, tint.lightened(0.22)]), 3)
 
 
 ## Feedback when the player loses health.
@@ -124,7 +148,7 @@ func _draw() -> void:
 
 func draw_spark(spark: Dictionary) -> void:
 	var progress: float = spark.age / SPARK_LIFE
-	var color := Color(SPARK_COLOR, 1.0 - progress)
+	var color := Color(spark.get("tint", SPARK_COLOR), 1.0 - progress)
 	var base := 0.0 if spark.dir > 0.0 else PI
 	for index in range(5):
 		var angle: float = base + spark.angle + (index - 2) * 0.55
@@ -154,6 +178,12 @@ func draw_number(entry: Dictionary) -> void:
 			color = Palette.MANA
 		Kind.PLAYER:
 			color = Palette.HEALTH
+		Kind.BLEED:
+			color = Palette.HEALTH
+			size = 11
+		Kind.POISON:
+			color = Palette.POISON
+			size = 11
 	draw_set_transform(at, 0.0, Vector2(scale, scale))
 	var text: String = entry.text
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

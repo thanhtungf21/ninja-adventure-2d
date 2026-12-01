@@ -7,6 +7,8 @@ const ITEMS: Array[ItemData] = [
 	preload("res://items/data/bamboo_sword.tres"),
 	preload("res://items/data/bamboo_staff.tres"),
 	preload("res://items/data/ironwood_staff.tres"),
+	preload("res://items/data/gold_bamboo_sword.tres"),
+	preload("res://items/data/thunder_staff.tres"),
 	preload("res://items/data/cloth_hat.tres"),
 	preload("res://items/data/cloth_armor.tres"),
 	preload("res://items/data/grass_boots.tres"),

@@ -4,6 +4,8 @@ extends CharacterBody2D
 
 signal defeated(enemy: Enemy)
 signal interrupted(enemy: Enemy)
+signal status_tick(enemy: Enemy, damage: int, kind: WeaponEffect.Kind)
+signal status_impact(enemy: Enemy, kind: WeaponEffect.Kind, landed: bool)
 
 enum Phase { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, STUNNED, DEFEATED }
 
@@ -36,6 +38,9 @@ var drops_quest := false
 var elapsed := 0.0
 ## Seconds left frozen after being struck (hitstop). Set by the attacker.
 var hitstop := 0.0
+var statuses := StatusEffects.new()
+var launched := false
+var poison_flash := 0.0
 
 
 func _init(enemy_data: EnemyData, spawn: Vector2, left: float, right: float) -> void:
@@ -49,6 +54,8 @@ func _init(enemy_data: EnemyData, spawn: Vector2, left: float, right: float) -> 
 	collision_mask = Layers.WORLD
 	health = Health.new(data.max_health)
 	add_child(health)
+	statuses.ticked.connect(_on_status_tick)
+	add_child(statuses)
 
 	collider = CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -77,8 +84,12 @@ func _physics_process(delta: float) -> void:
 		hitstop = maxf(0.0, hitstop - delta)
 		queue_redraw()
 		return
+	statuses.advance(delta)
+	if is_defeated():
+		return
 	timer -= delta
 	flash = maxf(0.0, flash - delta)
+	poison_flash = maxf(0.0, poison_flash - delta)
 	grace = maxf(0.0, grace - delta)
 	attack_wait = maxf(0.0, attack_wait - delta)
 	if not is_on_floor():
@@ -89,7 +100,7 @@ func _physics_process(delta: float) -> void:
 			if _sees_target(1.0):
 				_enter(Phase.CHASE, 0.0)
 			else:
-				velocity.x = direction * data.move_speed
+				velocity.x = direction * data.move_speed * statuses.speed_scale()
 				if (position.x <= patrol_min and direction < 0.0) or (position.x >= patrol_max and direction > 0.0):
 					direction *= -1.0
 		Phase.CHASE:
@@ -100,7 +111,7 @@ func _physics_process(delta: float) -> void:
 				_enter(Phase.ATTACK, data.active_time)
 				hitbox.active = true
 		Phase.ATTACK:
-			velocity.x = direction * data.attack_speed
+			velocity.x = direction * data.attack_speed * statuses.speed_scale()
 			if timer <= 0.0:
 				attack_wait = data.attack_cooldown
 				_enter(Phase.RECOVER, data.recover_time)
@@ -111,7 +122,12 @@ func _physics_process(delta: float) -> void:
 					poise_left = data.poise
 				_enter(Phase.CHASE, 0.0)
 
+	if statuses.stacks(WeaponEffect.Kind.ROOT) > 0:
+		velocity.x = 0.0
 	move_and_slide()
+	if launched and is_on_floor() and velocity.y >= 0.0:
+		launched = false
+		status_impact.emit(self, WeaponEffect.Kind.LAUNCH, true)
 	var low := patrol_min - data.leash_margin
 	var high := patrol_max + data.leash_margin
 	if position.x < low or position.x > high:
@@ -127,14 +143,14 @@ func _chase() -> void:
 		return
 	direction = 1.0 if target.global_position.x >= global_position.x else -1.0
 	var distance := absf(target.global_position.x - global_position.x)
-	if distance <= data.attack_range and attack_wait == 0.0:
+	if distance <= data.attack_range and attack_wait == 0.0 and not launched:
 		velocity.x = 0.0
 		_enter(Phase.WINDUP, data.windup_time)
 	elif attack_wait > 0.0 and distance < data.attack_range:
 		# Still waiting to attack again: back off a little instead of crowding.
-		velocity.x = -direction * data.move_speed * 0.6
+		velocity.x = -direction * data.move_speed * statuses.speed_scale() * 0.6
 	elif distance > data.attack_range * 0.8:
-		velocity.x = direction * data.move_speed
+		velocity.x = direction * data.move_speed * statuses.speed_scale()
 	else:
 		velocity.x = 0.0
 
@@ -165,18 +181,49 @@ func _on_hit(source: Hitbox) -> void:
 	if health.is_dead():
 		_defeat()
 		return
-	if phase == Phase.ATTACK and data.armored_attack:
+	var armored := phase == Phase.ATTACK and data.armored_attack
+	var can_interrupt := false
+	if not armored or source.breaks_armor:
+		poise_left -= source.damage
+		can_interrupt = (poise_left <= 0 and grace <= 0.0) or (armored and source.breaks_armor)
+		if can_interrupt:
+			var push := source.push_direction(self, -direction)
+			velocity.x = push * source.knockback.x * data.knockback_taken
+			grace = data.stagger_grace
+			attack_wait = data.attack_cooldown
+			if statuses.stacks(WeaponEffect.Kind.STUN) == 0:
+				_enter(Phase.HITSTUN, data.hitstun_time)
+			interrupted.emit(self)
+
+	for effect in source.weapon_effects:
+		if effect.trigger == WeaponEffect.Trigger.ON_FINISHER and not source.finisher:
+			continue
+		if effect.kind == WeaponEffect.Kind.STUN and armored:
+			continue
+		if effect.kind == WeaponEffect.Kind.LAUNCH and not can_interrupt:
+			continue
+		if not statuses.apply(effect):
+			continue
+		match effect.kind:
+			WeaponEffect.Kind.STUN:
+				var remaining := timer if phase == Phase.STUNNED else 0.0
+				_enter(Phase.STUNNED, maxf(remaining, effect.duration))
+				attack_wait = data.attack_cooldown
+			WeaponEffect.Kind.LAUNCH:
+				velocity.y = -effect.power
+				launched = true
+		status_impact.emit(self, effect.kind, false)
+
+
+func _on_status_tick(damage: int, kind: WeaponEffect.Kind) -> void:
+	var dealt := health.damage(damage)
+	if dealt == 0:
 		return
-	poise_left -= source.damage
-	if poise_left > 0 or grace > 0.0:
-		return
-	# Interrupt: drop the attack, get knocked back and forget about attacking for a while.
-	var push := source.push_direction(self, -direction)
-	velocity.x = push * source.knockback.x * data.knockback_taken
-	grace = data.stagger_grace
-	attack_wait = data.attack_cooldown
-	_enter(Phase.HITSTUN, data.hitstun_time)
-	interrupted.emit(self)
+	if kind == WeaponEffect.Kind.POISON:
+		poison_flash = 0.16
+	status_tick.emit(self, dealt, kind)
+	if health.is_dead():
+		_defeat()
 
 
 ## Called by a defender who blocked this enemy's attack.
@@ -198,6 +245,9 @@ func _defeat() -> void:
 
 ## Puts the enemy down without rewards, e.g. when a save says it was already beaten.
 func retire() -> void:
+	statuses.clear()
+	launched = false
+	hitstop = 0.0
 	_enter(Phase.DEFEATED, 0.0)
 	velocity = Vector2.ZERO
 	hurtbox.set_enabled(false)
@@ -206,6 +256,10 @@ func retire() -> void:
 
 
 func revive() -> void:
+	statuses.clear()
+	launched = false
+	hitstop = 0.0
+	poison_flash = 0.0
 	position = home
 	velocity = Vector2.ZERO
 	direction = 1.0
@@ -243,6 +297,7 @@ func draw_health_bar(top: float) -> void:
 
 
 func draw_status(top: float) -> void:
+	var stunned := statuses.stacks(WeaponEffect.Kind.STUN) > 0
 	if phase == Phase.WINDUP:
 		var sign_y := top + 16.0
 		var tint := Color("#fff0c9")
@@ -252,4 +307,28 @@ func draw_status(top: float) -> void:
 	elif phase == Phase.STUNNED or phase == Phase.HITSTUN:
 		for index in range(3):
 			var angle := elapsed * 6.0 + index * TAU / 3.0
-			draw_circle(Vector2(cos(angle) * 14.0, top + sin(angle) * 4.0), 2.5, GOLD)
+			var point := Vector2(cos(angle) * 14.0, top + sin(angle) * 4.0)
+			if stunned:
+				Palette.icon(self, &"status_star", Rect2(point - Vector2(4, 20), Vector2(8, 8)), Palette.MANA)
+			else:
+				draw_circle(point, 2.5, GOLD)
+
+	var bleed := statuses.stacks(WeaponEffect.Kind.BLEED)
+	if bleed > 0:
+		Palette.icon(self, &"status_bleed", Rect2(-36, top - 12, 12, 12), Palette.HEALTH)
+		draw_string(ThemeDB.fallback_font, Vector2(-23, top - 1), str(bleed), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WHITE)
+	if statuses.stacks(WeaponEffect.Kind.POISON) > 0 and not (stunned and bleed > 0):
+		var rise := fposmod(elapsed * 10.0, 8.0)
+		Palette.icon(self, &"status_poison", Rect2(25, top - 12 - rise, 12, 12), Palette.POISON)
+	var rooted := statuses.stacks(WeaponEffect.Kind.ROOT) > 0
+	if rooted or statuses.stacks(WeaponEffect.Kind.SLOW) > 0:
+		var size := Vector2(25, 16 if rooted else 8)
+		Palette.icon(self, &"status_vines", Rect2(Vector2(-size.x / 2.0, -size.y), size), Palette.GOOD)
+
+
+func status_tint() -> Color:
+	if poison_flash > 0.0:
+		return Color(1.15, 0.84, 1.30)
+	if statuses.stacks(WeaponEffect.Kind.STUN) > 0:
+		return Color(0.90, 1.08, 1.18)
+	return Color.WHITE

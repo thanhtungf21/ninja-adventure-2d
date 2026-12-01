@@ -11,6 +11,8 @@ const BAMBOO := preload("res://items/data/bamboo_sword.tres")
 const WOODEN := preload("res://items/data/wooden_sword.tres")
 const STAFF := preload("res://items/data/bamboo_staff.tres")
 const IRONWOOD := preload("res://items/data/ironwood_staff.tres")
+const GOLD_SWORD := preload("res://items/data/gold_bamboo_sword.tres")
+const THUNDER := preload("res://items/data/thunder_staff.tres")
 const ActorArt := preload("res://art/actor_art.gd")
 
 var world: Node2D
@@ -35,6 +37,9 @@ func run() -> void:
 	await test_weapon_profile()
 	await test_combo()
 	await test_staff()
+	await test_weapon_quality()
+	test_periodic_effects()
+	await test_enemy_effects()
 	await test_game_feel()
 	await test_impact_fx()
 	await test_mushroom_interrupt()
@@ -234,6 +239,152 @@ func test_staff() -> void:
 	ninja.equipment.load_save(saved)
 	check(ninja.equipment.get_item(ItemData.Slot.WEAPON) == STAFF, "equipped staff survives save and load")
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
+	await frames(2)
+
+
+func test_weapon_quality() -> void:
+	check(BAMBOO.rarity == ItemData.Rarity.GOOD and IRONWOOD.rarity == ItemData.Rarity.GOOD,
+		"serialized rarity 1 still loads as Good for old items")
+	check(GOLD_SWORD.rarity == ItemData.Rarity.RARE and GOLD_SWORD.weapon == WOODEN.weapon and GOLD_SWORD.effects.is_empty(),
+		"golden bamboo sword shares the combo and gains only damage")
+	var worn := ninja.equipment.get_item(ItemData.Slot.WEAPON)
+	var beetle: Beetle = world.guard_beetle
+	var other: Beetle = world.quest_beetle
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, THUNDER)
+	ninja._break_combo()
+	ninja._start_attack()
+	beetle._enter(Enemy.Phase.WINDUP, 10.0)
+	beetle.hurtbox.receive(ninja.attack_box)
+	check(beetle.statuses.stacks(WeaponEffect.Kind.STUN) == 0, "Thunder Staff opens without an effect")
+	ninja._end_action()
+	ninja._start_attack()
+	var damage := ninja.attack_box.damage
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, GOLD_SWORD)
+	check(ninja.swing_item == THUNDER and ninja.attack_box.damage == damage and ninja.attack_box.finisher,
+		"swap during a finisher keeps damage, weapon and trigger")
+	beetle.health.refill()
+	beetle._enter(Enemy.Phase.ATTACK, 10.0)
+	beetle.hurtbox.receive(ninja.attack_box)
+	check(beetle.phase == Enemy.Phase.ATTACK and beetle.statuses.stacks(WeaponEffect.Kind.STUN) == 0,
+		"the finisher respects charging armor")
+	beetle.health.refill()
+	beetle._enter(Enemy.Phase.WINDUP, 10.0)
+	beetle.hurtbox.receive(ninja.attack_box)
+	check(beetle.phase == Enemy.Phase.STUNNED and is_equal_approx(beetle.timer, 0.8) and not beetle.hitbox.active,
+		"the finisher cancels windup and stuns for 0.8 seconds")
+	other._enter(Enemy.Phase.WINDUP, 10.0)
+	other.hurtbox.receive(ninja.attack_box)
+	check(other.statuses.stacks(WeaponEffect.Kind.STUN) == 1, "stun cooldown belongs to each enemy")
+	beetle.statuses.advance(0.8)
+	beetle.health.refill()
+	beetle._enter(Enemy.Phase.WINDUP, 10.0)
+	beetle.hurtbox.receive(ninja.attack_box)
+	check(beetle.statuses.stacks(WeaponEffect.Kind.STUN) == 0, "a second stun waits for the full cooldown")
+	beetle.statuses.advance(2.2)
+	beetle.health.refill()
+	beetle.hurtbox.receive(ninja.attack_box)
+	check(beetle.statuses.stacks(WeaponEffect.Kind.STUN) == 1, "stun can apply after 3 seconds")
+	ninja._end_action()
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, worn)
+	beetle.revive()
+	other.revive()
+	freeze_others(null)
+	await frames(3)
+
+
+func test_periodic_effects() -> void:
+	var effects := StatusEffects.new()
+	var ticks: Array[int] = []
+	effects.ticked.connect(func(damage: int, _kind: WeaponEffect.Kind) -> void: ticks.append(damage))
+	var bleed := WeaponEffect.new()
+	bleed.power = 1.0
+	bleed.duration = 2.5
+	bleed.interval = 1.0
+	bleed.max_stacks = 5
+	for index in range(7):
+		effects.apply(bleed)
+	effects.advance(0.75)
+	effects.apply(bleed)
+	effects.advance(0.25)
+	check(ticks == [5], "bleed caps at five and refreshing keeps the next tick")
+	effects.advance(2.25)
+	check(ticks == [5, 5, 5] and effects.stacks(WeaponEffect.Kind.BLEED) == 0, "bleed expires after refreshed duration")
+
+	var poison := WeaponEffect.new()
+	poison.kind = WeaponEffect.Kind.POISON
+	poison.power = 2.0
+	poison.duration = 3.0
+	poison.interval = 0.5
+	ticks.clear()
+	effects.apply(poison)
+	effects.apply(poison)
+	effects.advance(3.0)
+	check(ticks == [2, 2, 2, 2, 2, 2], "poison does 12 total including the last tick, with no stacking")
+
+	var slow := WeaponEffect.new()
+	slow.kind = WeaponEffect.Kind.SLOW
+	slow.duration = 1.5
+	slow.power = 0.5
+	var bind := WeaponEffect.new()
+	bind.kind = WeaponEffect.Kind.ROOT
+	bind.duration = 0.6
+	bind.cooldown = 3.0
+	effects.apply(slow)
+	effects.apply(bind)
+	check(effects.speed_scale() == 0.0, "root overrides slow")
+	effects.advance(0.6)
+	check(effects.speed_scale() == 0.5 and not effects.apply(bind), "slow remains after root, which has a cooldown")
+	effects.advance(0.9)
+	check(effects.speed_scale() == 1.0, "slow expires independently")
+	effects.free()
+
+
+func test_enemy_effects() -> void:
+	var spawn := Vector2(1250.0, world.GROUND_Y)
+	var victim := Beetle.new(world.guard_beetle.data, spawn, 1190.0, 1300.0)
+	world.add_child(victim)
+	victim._enter(Enemy.Phase.WINDUP, 10.0)
+	var box := Hitbox.new(Layers.ENEMY_HURTBOX)
+	var launch := WeaponEffect.new()
+	launch.kind = WeaponEffect.Kind.LAUNCH
+	launch.power = 260.0
+	box.knockback = Vector2.ZERO
+	box.weapon_effects = [launch]
+	box.damage = 1
+	victim.poise_left = 10
+	victim.hurtbox.receive(box)
+	check(not victim.launched, "launch requires an interrupt")
+	victim._enter(Enemy.Phase.ATTACK, 10.0)
+	victim.hurtbox.receive(box)
+	check(not victim.launched and victim.phase == Enemy.Phase.ATTACK, "an ordinary hit cannot launch through armor")
+	box.breaks_armor = true
+	victim.hurtbox.receive(box)
+	check(victim.launched and victim.velocity.y == -260.0 and victim.phase == Enemy.Phase.HITSTUN,
+		"armor-breaking hit can launch a charging beetle")
+	await frames(5)
+	check(victim.position.y < spawn.y and victim.launched, "launch lifts the enemy off the ground")
+	await wait_for(func() -> bool: return not victim.launched, 60)
+	check(victim.is_on_floor() and not victim.launched, "landing clears launch")
+	var defeats: Array[Enemy] = []
+	victim.defeated.connect(func(enemy: Enemy) -> void: defeats.append(enemy))
+	var poison := WeaponEffect.new()
+	poison.kind = WeaponEffect.Kind.POISON
+	poison.power = 2.0
+	poison.duration = 3.0
+	poison.interval = 0.5
+	victim._enter(Enemy.Phase.ATTACK, 10.0)
+	victim.statuses.apply(poison)
+	var hp := victim.health.current
+	victim.statuses.advance(0.5)
+	check(victim.health.current == hp - 2 and victim.phase == Enemy.Phase.ATTACK and victim.hitstop == 0.0,
+		"poison damages through armor without changing the active attack or adding hitstop")
+	victim.health.damage(victim.health.current - 1)
+	victim.statuses.advance(0.5)
+	check(victim.is_defeated() and defeats.size() == 1, "a lethal tick follows the normal defeat path once")
+	victim.revive()
+	check(victim.statuses.stacks(WeaponEffect.Kind.POISON) == 0 and not victim.launched, "revive clears combat effects")
+	victim.queue_free()
+	box.free()
 	await frames(2)
 
 
@@ -586,8 +737,11 @@ func test_speed_cap_and_gap() -> void:
 	fast.speed_pct = 0.5
 	ninja.equipment.set_item(ItemData.Slot.BOOTS, fast)
 	check(is_equal_approx(ninja.stats.move_speed, CharacterStats.BASE_SPEED * 1.15), "speed bonus capped at +15%")
+	# Existing saves may already have collected the previous guard reward.
+	world.guard_beetle.bonus_given = true
 	world.guard_beetle.health.damage(1000)
 	world.guard_beetle._defeat()
+	check(find_pickup(GOLD_SWORD) != null and find_pickup(THUNDER) != null, "older guard saves can earn both rare weapons")
 
 	for delay in [0, 3, 5]:
 		var crossed := await late_jump(delay)
