@@ -16,12 +16,12 @@ Kế hoạch chi tiết W3–W7 (số liệu từng nhát, mã cần sửa, ki�
 | W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ `25d9834` |
 | W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | `test_staff`, `check_balance`; ảnh chụp trong bản chạy | ✅ `6f9dae4` |
 | W3.0 | Nền chung: trường mới `ComboStep`, cờ `Hitbox`, loại vũ khí, nơi lấy đồ tạm | W2 | Game mới có 4 vũ khí Thường trên đất | ✅ `b829fca` |
-| W3 | Song đao: chuỗi 4 nhát, cầm hai tay | W3.0 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ⬜ |
-| W4 | Atlas tách vũ khí + `swing_keys` (= C3) | Atlas mới, ADR-0003 | Ảnh chụp từng vũ khí, hai hướng | ⏸ |
-| W5 | Thương + pose `thrust` (tạm dùng khung `slash`) | W3.0 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
-| W6 | Liềm: nhát 2 kéo quái về cách 28 px | W3.0 | Nấm cách 60 px bị kéo về 28 ± 4 px | ⬜ |
-| W7 | Đại đao: `breaks_armor`, `lock_move`, ánh lóe báo đòn | W3.0 | Ngắt được Bọ đang húc | ⬜ |
-| W8 | Phẩm chất + hiệu ứng đặc biệt (ADR-0011): `WeaponEffect`, trạng thái trên quái, màu vệt theo món | W1, ADR-0011. Bốn món còn lại chờ W3, W5, W6, W7 | Bảng kiểm trong weapon-quality.md | 🔶 Nền trạng thái, Kiếm Kim Trúc và Lôi Côn đã vào game |
+| W3 | Song đao: chuỗi 4 nhát, cầm hai tay | W3.0 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ✅ Bộ đòn; hình hai thanh chờ duyệt |
+| W4 | Lớp thân, tay trước và vũ khí rời; pose theo từng `ComboStep` | ADR-0003; atlas thân mới thuộc C2 | Ảnh chụp các vũ khí ở hai hướng | ⏸ Bản mẫu tách lớp đang chờ duyệt; atlas vẽ mới thuộc C2 |
+| W5 | Thương + pose `thrust` (tạm dùng khung `slash`) | W3.0 | Trúng quái trên đường đâm; trượt quái trên cao | ✅ |
+| W6 | Liềm: nhát 2 kéo quái về cách 28 px | W3.0 | Nấm cách 60 px bị kéo về 28 ± 4 px | ✅ |
+| W7 | Đại đao: `breaks_armor`, `lock_move`, ánh lóe báo đòn | W3.0 | Ngắt được Bọ đang húc | ✅ Bộ đòn; ánh lóe chờ duyệt |
+| W8 | Phẩm chất + hiệu ứng đặc biệt (ADR-0011): `WeaponEffect`, trạng thái trên quái, màu vệt theo món | W1, ADR-0011 và bộ đòn W3, W5, W6, W7 | Bảng kiểm trong weapon-quality.md | 🔶 Nền trạng thái, Kiếm Kim Trúc và Lôi Côn đã vào game |
 
 ## F. Cảm giác đánh
 
@@ -62,3 +62,5 @@ Kế hoạch chi tiết W3–W7 (số liệu từng nhát, mã cần sửa, ki�
 - 2026-12-01: W8 đã tích hợp phẩm chất, màu vệt, trạng thái trên quái và hai món Hiếm dùng profile Kiếm/Côn. Bọ gác cổng rơi cả hai món, kể cả với save đã nhận phần thưởng cũ.
 - 2026-12-01: F3 thêm tab Cài đặt và lưu lựa chọn riêng với tiến trình.
 - 2026-12-01: W3.0 thêm bốn vũ khí Thường với đòn đầu theo bảng thiết kế để thử trong game mới. Chuỗi đòn hoàn chỉnh, món Tốt và nguồn đồ Tốt thuộc W3, W5, W6, W7.
+
+- 2026-12-01: W3, W5, W6 và W7 có bộ đòn hoàn chỉnh, món Tốt và loot tạm. Bản mẫu W4, tư thế Thương và ánh lóe Đại đao chờ duyệt trước khi ghép vào game. Xem [rà soát W3–W7](../reviews/w3-w7/README.md).

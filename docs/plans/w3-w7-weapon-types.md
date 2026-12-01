@@ -3,6 +3,8 @@
 Loại: kế hoạch (plan). Lập: 2026-12-01. Lộ trình tổng: [roadmap-characters-weapons.md](roadmap-characters-weapons.md).
 Thiết kế gốc: [weapons.md](../design/weapons.md) (mục 3–5), [combat-feel.md](../design/combat-feel.md), [weapon-quality.md](../design/weapon-quality.md). Quyết định: [ADR-0008](../adr/0008-weapon-roster-wave-1.md), [ADR-0009](../adr/0009-combo-chains.md), [ADR-0003](../adr/0003-layered-actor-sprites.md).
 
+Kết quả triển khai và ảnh kiểm xem tại [rà soát W3–W7](../reviews/w3-w7/README.md).
+
 Mỗi bước làm như W2 (Côn, commit `6f9dae4`): một `WeaponProfile`, hai món Thường/Tốt, nơi lấy đồ, vẽ ảnh rời tại tay, smoke test theo luật cân bằng, chụp kiểm trong bản chạy. Món Hiếm và hiệu ứng thuộc W8.
 
 ## 0. Thứ tự và phụ thuộc
@@ -205,7 +207,7 @@ Món: `wood_glaive` (Đại Đao Mộc, +15), `steel_glaive` (Đại Đao Thép,
 
 - Ghi kết quả chơi thử (nhịp từng loại, chỗ cần chỉnh số) vào [reviews/](../reviews/) thành một bản rà soát vũ khí.
 - W8 đã có `StatusEffects`, Kiếm Kim Trúc và Lôi Côn trong `d2fb953`. Khi bốn loại ở trên có bộ đòn hoàn chỉnh, gắn bốn món Hiếm còn lại và kiểm cân bằng hiệu ứng trên đủ sáu loại.
-- W4 (atlas tách vũ khí): danh sách pose cần vẽ thêm từ các bước trên: `thrust`, tay sau cho Song đao.
+- Bản mẫu W4 tách lớp thân, tay và vũ khí lúc vẽ. Atlas thân mới của C2 cần khung `thrust` riêng và bàn tay sau rõ hơn cho Song đao.
 
 ## 8. Câu hỏi còn mở (không chặn bắt đầu)
 

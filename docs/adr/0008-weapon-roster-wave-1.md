@@ -19,7 +19,8 @@ Bản đề xuất đầu có Côn, Song đoản, Đại đao, Quạt sắt. Ch�
 ## Ghi chú triển khai
 
 - W2 (Côn) xong 2026-12-01: `items/data/profiles/staff.tres`, Côn Tre (Nấm thứ hai rơi), Côn Lim (Bọ gác cổng rơi). Nơi rơi là mặc định tạm, đổi được khi chốt câu hỏi 3.
-- Vũ khí không phải kiếm dùng ảnh rời của `art/weapon_art.gd`, đặt tại `ActorArt.GRIPS` (idle, jump, wind, slash, guard); các pose khác ẩn vũ khí như kiếm trong atlas. Ảnh đè lên tay cho tới khi có lớp "tay trước" (ADR-0003).
+- W3, W5, W6 và W7 bổ sung bộ đòn hoàn chỉnh. Liềm dùng một lưỡi. Nấm Lùn tạm rơi Liềm Thép (15%) và Song Đao Thép (12%). Bọ Vỏ Cây tạm rơi Thương Sắt (12%) và Đại Đao Thép (10%). Mỗi món có lượt quay riêng.
+- Bản mẫu W4 tách lớp thân và tay trước từ vùng ảnh của atlas Rừng Bờ Suối, dùng sprite rời ở mọi loại vũ khí và thêm điểm nắm tay sau cho Song đao. Bản chính dùng khung `slash` cho pose `thrust`. Bản mẫu dịch thân 3 px và đặt mũi thương nằm ngang. `ComboStep.windup_pose` và `ComboStep.pose` chọn tư thế theo nhát.
 - Luật cân bằng mục 4.3 được kiểm trong smoke test (`check_balance`) cho từng profile.
 
 ## Câu hỏi mở
@@ -31,4 +32,4 @@ Bản đề xuất đầu có Côn, Song đoản, Đại đao, Quạt sắt. Ch�
 
 ## Hệ quả
 
-Mỗi món mới thêm vào `ItemDB`, trỏ tới profile của loại, có check cân bằng trong smoke test. Cần pose thân `thrust` cho Thương.
+Mỗi món mới thêm vào `ItemDB`, trỏ tới profile của loại, có check cân bằng trong smoke test. Pose thân `thrust` vẽ riêng thuộc đợt atlas mới C2.

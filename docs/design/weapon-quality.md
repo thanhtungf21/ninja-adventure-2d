@@ -1,6 +1,6 @@
 # Thiết kế: phẩm chất vũ khí và hiệu ứng đặc biệt
 
-Loại: thiết kế (design). Cập nhật: 2026-12-01. Trạng thái: đã tích hợp Kiếm và Côn theo phương án A. Các món Hiếm còn lại chờ bộ đòn W3, W5, W6 và W7.
+Loại: thiết kế (design). Cập nhật: 2026-12-01. Trạng thái: đã tích hợp Kiếm và Côn theo phương án A. Đã tích hợp món Thường/Tốt cho bốn loại còn lại. Bốn món Hiếm của các loại này thuộc W8.
 Quyết định: [ADR-0011](../adr/0011-weapon-quality-and-effects.md). Loại vũ khí và bộ đòn: [weapons.md](weapons.md). Mô hình: [art/concepts/weapons_v2.png](../../art/concepts/weapons_v2.png). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md) bước W8.
 
 Bọ gác cổng làm rơi Kiếm Kim Trúc và Lôi Côn nếu món tương ứng chưa nằm trong túi, trên tay hoặc trên đất. Người chơi dùng save cũ vẫn có thể lấy hai món khi đánh lại Bọ gác cổng.

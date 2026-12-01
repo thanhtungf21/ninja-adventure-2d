@@ -1,0 +1,173 @@
+--- a/art/actor_art.gd
++++ b/art/actor_art.gd
+@@ -34,3 +34,2 @@
+-## Hand position on the atlas and weapon angle (radians, 0 = pointing forward) for poses
+-## that show a weapon. Loose weapon sprites (art/weapon_art.gd) are placed here; poses
+-## missing from this table hide the weapon, as the painted sword does.
++## Atlas coordinates and angle for the front and rear grips on each armed pose.
++## Poses without grips hide the weapon.
+@@ -38,5 +37,6 @@
+-	&"idle": [Vector2(208, 296), -0.42],
+-	&"jump": [Vector2(735, 242), 2.30],
+-	&"wind": [Vector2(137, 610), -2.51],
+-	&"slash": [Vector2(512, 670), -0.24],
+-	&"guard": [Vector2(840, 643), -1.24],
++	&"idle": [Vector2(208, 296), -0.42, Vector2(155, 289), -2.45],
++	&"jump": [Vector2(735, 242), 2.30, Vector2(858, 236), -0.14],
++	&"wind": [Vector2(137, 610), -2.51, Vector2(178, 628), -1.22],
++	&"slash": [Vector2(512, 670), -0.24, Vector2(427, 669), 2.68],
++	&"thrust": [Vector2(512, 670), -0.02, Vector2(427, 669), 2.68],
++	&"guard": [Vector2(840, 643), -1.24, Vector2(794, 642), -2.71],
+@@ -43,0 +44,10 @@
++# Small portions of the painted fingers sit in front of the loose weapon's handle.
++const FRONT_HANDS := {
++	&"idle": [Vector2(196, 288), Vector2(213, 285), Vector2(220, 298), Vector2(206, 305), Vector2(197, 300)],
++	&"jump": [Vector2(730, 231), Vector2(744, 234), Vector2(745, 247), Vector2(736, 252), Vector2(726, 242)],
++	&"wind": [Vector2(130, 598), Vector2(142, 600), Vector2(149, 611), Vector2(141, 620), Vector2(133, 615)],
++	&"slash": [Vector2(500, 661), Vector2(518, 660), Vector2(521, 668), Vector2(513, 678), Vector2(502, 675)],
++	&"guard": [Vector2(830, 634), Vector2(843, 630), Vector2(851, 640), Vector2(844, 649), Vector2(832, 646)],
++}
++
++static var _body_regions := {}
+@@ -50 +60 @@
+-static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO) -> void:
++static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO, blade_flash := 0.0) -> void:
+@@ -72 +81,0 @@
+-			pose_key = &"slash"
+@@ -73,0 +83,3 @@
++			if pose == &"thrust":
++				pose_key = &"slash"
++				offset.x = 3.0 * face
+@@ -78,2 +90,2 @@
+-	var sword: PackedVector2Array = PackedVector2Array(frame[2])
+-	var loose := uses_loose_sprite(weapon)
++	var grip_key := &"thrust" if pose == &"thrust" else pose_key
++	var armed := uses_loose_sprite(weapon) and GRIPS.has(grip_key)
+@@ -82,8 +94,10 @@
+-	canvas.draw_set_transform(origin + offset, angle, Vector2(visual_scale * face, visual_scale * compression))
+-	if (weapon == null or loose) and not sword.is_empty():
+-		var bounds := PackedVector2Array([
+-			region.position, Vector2(region.end.x, region.position.y), region.end,
+-			Vector2(region.position.x, region.end.y),
+-		])
+-		for remainder in Geometry2D.clip_polygons(bounds, sword):
+-			draw_patch(canvas, remainder, pivot, Color.WHITE)
++	var body_scale := Vector2(visual_scale * face, visual_scale * compression)
++	var frame_origin := origin + offset
++	if armed and weapon.weapon.type == WeaponProfile.Type.SABERS:
++		var rear: Vector2 = GRIPS[grip_key][2]
++		var rear_hand := frame_origin + ((rear - pivot) * body_scale).rotated(angle)
++		WeaponArt.draw(canvas, weapon.id, rear_hand, GRIPS[grip_key][3] + angle * face, scale / 2.0, face)
++
++	canvas.draw_set_transform(frame_origin, angle, body_scale)
++	if frame[2].is_empty():
++		canvas.draw_texture_rect_region(ATLAS, Rect2(region.position - pivot, region.size), region)
+@@ -91,10 +105,2 @@
+-		canvas.draw_texture_rect_region(ATLAS, Rect2(region.position - pivot, region.size), region)
+-		if weapon != null and weapon.id == &"bamboo_sword" and not sword.is_empty():
+-			draw_patch(canvas, sword, pivot, Color("#adaf86") * Color(0.91, 1.45, 1.08, 1.0))
+-
+-	if loose and GRIPS.has(pose_key):
+-		var grip: Vector2 = GRIPS[pose_key][0]
+-		var local := (grip - pivot) * Vector2(visual_scale * face, visual_scale * compression)
+-		var hand := origin + offset + local.rotated(angle)
+-		WeaponArt.draw(canvas, weapon.id, hand, GRIPS[pose_key][1] + angle * face, scale / 2.0, face)
+-		canvas.draw_set_transform(origin + offset, angle, Vector2(visual_scale * face, visual_scale * compression))
++		for patch in body_regions(pose_key, region, PackedVector2Array(frame[2])):
++			draw_patch(canvas, patch, pivot, Color.WHITE)
+@@ -113,0 +120,13 @@
++	if armed:
++		var grip: Vector2 = GRIPS[grip_key][0]
++		var hand := frame_origin + ((grip - pivot) * body_scale).rotated(angle)
++		var weapon_angle: float = GRIPS[grip_key][1] + angle * face
++		if weapon.weapon.type == WeaponProfile.Type.SPEAR and grip_key == &"idle":
++			weapon_angle = -0.95 + angle * face
++		WeaponArt.draw(canvas, weapon.id, hand, weapon_angle, scale / 2.0, face)
++		canvas.draw_set_transform(frame_origin, angle, body_scale)
++		draw_patch(canvas, PackedVector2Array(FRONT_HANDS[pose_key]), pivot, Color.WHITE)
++		canvas.draw_set_transform(Vector2.ZERO)
++		if blade_flash > 0.0:
++			var tip := hand + Vector2.from_angle(weapon_angle * face) * (40.0 * face)
++			draw_blade_flash(canvas, tip, blade_flash)
+@@ -117 +136 @@
+-## True for weapons drawn as a loose sprite in the hand instead of the sword painted into the atlas.
++## All weapons use the same loose sprite in the world, hand and inventory.
+@@ -119,6 +138,19 @@
+-	if weapon == null or weapon.weapon == null:
+-		return false
+-	match weapon.weapon.type:
+-		WeaponProfile.Type.UNARMED: return false
+-		WeaponProfile.Type.SWORD: return weapon.id == &"gold_bamboo_sword"
+-		_: return true
++	return weapon != null and weapon.weapon != null and weapon.weapon.type != WeaponProfile.Type.UNARMED
++
++
++## Resolve the body layer from the source atlas once per pose.
++static func body_regions(pose: StringName, region: Rect2, sword: PackedVector2Array) -> Array:
++	if not _body_regions.has(pose):
++		var bounds := PackedVector2Array([
++			region.position, Vector2(region.end.x, region.position.y), region.end,
++			Vector2(region.position.x, region.end.y),
++		])
++		_body_regions[pose] = Geometry2D.clip_polygons(bounds, sword)
++	return _body_regions[pose]
++
++
++static func draw_blade_flash(canvas: CanvasItem, at: Vector2, strength: float) -> void:
++	var color := Color(ImpactFx.SPARK_COLOR, strength)
++	for index in range(4):
++		var direction := Vector2.from_angle(index * PI / 2.0)
++		canvas.draw_line(at, at + direction * (7.0 if index % 2 == 0 else 5.0), color, 2.0)
+--- a/art/slash_fx.gd
++++ b/art/slash_fx.gd
+@@ -13,3 +13,3 @@
+-			var offset := Vector2(0, radius * 0.45)
+-			crescent(canvas, radius, -1.47, 0.08, 8.5, fill, edge, offset)
+-			crescent(canvas, radius, -0.77, 0.78, 8.5, fill, edge, -offset)
++			var offset := Vector2(0, radius * 0.65)
++			crescent(canvas, radius, -1.38, -0.22, 6.0, fill, edge, offset)
++			crescent(canvas, radius, 0.22, 1.38, 6.0, fill, edge, -offset)
+--- a/art/weapon_art.gd
++++ b/art/weapon_art.gd
+@@ -4,2 +4,2 @@
+-## rotate it (see docs/adr/0003-layered-actor-sprites.md). ActorArt draws these in the hand
+-## for non-sword weapons until the hand-painted atlas exists; the concept sheet uses them too.
++## rotate it (see docs/adr/0003-layered-actor-sprites.md). The same sprite is used in the
++## hand, in the inventory and on the concept sheet.
+--- a/demo/ninja.gd
++++ b/demo/ninja.gd
+@@ -550,2 +550,6 @@
+-	if action == Action.ATTACK and swing.is_active(action_time):
+-		lunge.x = action_dir * swing.lunge
++	var blade_flash := 0.0
++	if action == Action.ATTACK:
++		if swing.is_active(action_time):
++			lunge.x = action_dir * swing.lunge
++		elif swing_profile.type == WeaponProfile.Type.GLAIVE and action_time < swing.active_from:
++			blade_flash = clampf(1.0 - (swing.active_from - action_time) / 0.05, 0.0, 1.0)
+@@ -554 +558 @@
+-		visual_pose(), stride, equipment, crouching, 2.0, lunge)
++		visual_pose(), stride, equipment, crouching, 2.0, lunge, blade_flash)
+--- a/tests/smoke.gd
++++ b/tests/smoke.gd
+@@ -264 +264,2 @@
+-	check(ActorArt.uses_loose_sprite(STAFF) and not ActorArt.uses_loose_sprite(WOODEN), "staff draws a loose sprite, swords keep the atlas")
++	check(ActorArt.uses_loose_sprite(STAFF) and ActorArt.uses_loose_sprite(WOODEN) and not ActorArt.uses_loose_sprite(null),
++		"staff and sword use loose sprites and empty hands hide the weapon")
+--- a/ui/icons.gd
++++ b/ui/icons.gd
+@@ -301 +301 @@
+-		weapon_sprite(canvas, data.id, rect)
++		weapon_sprite(canvas, data, rect)
+@@ -316,2 +316,2 @@
+-static func weapon_sprite(canvas: CanvasItem, id: StringName, rect: Rect2) -> void:
+-	var data := WeaponArt.sprite(id)
++static func weapon_sprite(canvas: CanvasItem, item_data: ItemData, rect: Rect2) -> void:
++	var data := WeaponArt.sprite(item_data.id)
+@@ -323 +323,5 @@
+-	canvas.draw_texture(data.texture, -size / 2.0)
++	var top_left := -size / 2.0
++	if item_data.weapon.type == WeaponProfile.Type.SABERS:
++		canvas.draw_texture(data.texture, top_left - Vector2(0, 3), Color(0.78, 0.82, 0.82))
++		top_left.y += 3
++	canvas.draw_texture(data.texture, top_left)
