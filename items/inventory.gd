@@ -95,3 +95,25 @@ func used_slots() -> int:
 		if entry != null:
 			used += 1
 	return used
+
+
+## Saved form: one entry per slot, null or {"id", "count"}.
+func to_save() -> Array:
+	var result := []
+	for entry in slots:
+		result.append({"id": String(entry.item.id), "count": entry.count} if entry != null else null)
+	return result
+
+
+## Restores slots from `to_save()` data. Unknown items are skipped and counts clamped to the stack size.
+func load_save(data: Array) -> void:
+	slots.fill(null)
+	for index in range(mini(data.size(), SIZE)):
+		var entry = data[index]
+		if not entry is Dictionary:
+			continue
+		var item := ItemDB.find(str(entry.get("id", "")))
+		var count := clampi(int(entry.get("count", 1)), 1, item.stack_max) if item != null else 0
+		if item != null:
+			slots[index] = {"item": item, "count": count}
+	changed.emit()

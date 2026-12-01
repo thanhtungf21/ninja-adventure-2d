@@ -19,6 +19,8 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	SaveGame.path = "user://smoke_save.json"
+	SaveGame.erase()
 	change_scene_to_packed(FOREST)
 	await create_timer(0.2).timeout
 	world = current_scene
@@ -34,7 +36,10 @@ func run() -> void:
 	await test_menu()
 	await test_bag_full()
 	await test_speed_cap_and_gap()
+	await test_save_load()
+	await test_broken_save()
 	await test_exit()
+	SaveGame.erase()
 
 	if failures == 0:
 		print("PASS: all checks")
@@ -362,6 +367,49 @@ func test_speed_cap_and_gap() -> void:
 	check(ninja.position.x > world.GAP_END and ninja.is_on_floor(), "jump and dash clears the wider gap at base speed")
 
 
+func test_save_load() -> void:
+	ninja.inventory.add(POTION, 2)
+	ninja.equipment.set_item(ItemData.Slot.HAT, HAT)
+	var bag := ninja.inventory.to_save()
+	var worn := ninja.equipment.to_save()
+	var level := ninja.progression.level
+	var xp := ninja.progression.xp
+	var points := ninja.progression.skill_points
+	var skills := ninja.caster.to_save()
+	var explored: float = world.area_map.explored_ratio()
+	var drops: int = world.pickups().size()
+	await frames(2)
+	check(SaveGame.exists(), "progress is saved automatically")
+
+	await reload()
+	check(ninja.inventory.to_save() == bag, "bag survives reload")
+	check(ninja.equipment.to_save() == worn and ninja.stats.max_health == CharacterStats.compute(ninja.equipment.worn()).max_health, "equipment and stats survive reload")
+	check(ninja.progression.level == level and ninja.progression.xp == xp and ninja.progression.skill_points == points, "level, xp and points survive reload")
+	check(ninja.caster.to_save() == skills and ninja.has_skill(&"wind_dash"), "skill levels and unlocks survive reload")
+	check(is_equal_approx(world.area_map.explored_ratio(), explored), "explored map survives reload")
+	check(world.quest_beetle.is_defeated() and world.pickups().size() == drops, "beaten quest beetle and ground items survive reload")
+	check(is_equal_approx(ninja.position.x, world.CHECKPOINT_X) and ninja.health.current == ninja.health.max_health, "reload starts at checkpoint with full health")
+
+	# Unknown ids and wrong slots are skipped instead of breaking the load.
+	ninja.inventory.load_save([{"id": "no_such_item", "count": 3}, {"id": "small_potion", "count": 99}])
+	check(ninja.inventory.item_at(0) == null and ninja.inventory.count_at(1) == POTION.stack_max, "load skips unknown items and clamps stacks")
+	ninja.equipment.load_save({str(ItemData.Slot.HAT): "grass_boots"})
+	check(ninja.equipment.get_item(ItemData.Slot.HAT) == null and ninja.equipment.get_item(ItemData.Slot.WEAPON) == null, "load rejects items in the wrong slot")
+
+
+func test_broken_save() -> void:
+	# Let any queued autosave land first so it does not overwrite the broken file.
+	await frames(1)
+	var file := FileAccess.open(SaveGame.path, FileAccess.WRITE)
+	file.store_string("{ not json")
+	file.close()
+	await reload()
+	check(not ninja.has_skill(&"wind_dash") and ninja.progression.level == 1 and ninja.equipment.get_item(ItemData.Slot.WEAPON) != null, "broken save starts a fresh game")
+	# Back to a finished-quest state so the exit test can run.
+	ninja.caster.unlock(&"wind_dash")
+	await frames(2)
+
+
 func test_exit() -> void:
 	ninja.position = Vector2(1300, world.GROUND_Y - 2)
 	Input.action_press("move_right")
@@ -370,10 +418,19 @@ func test_exit() -> void:
 	check(ninja.finished and world.hud.complete, "exit shows completion")
 	await tap("restart", 6)
 	await frames(4)
-	check(current_scene != world and not current_scene.ninja.has_skill(&"wind_dash"), "restart reloads level")
+	check(current_scene != world and not current_scene.ninja.has_skill(&"wind_dash"), "restart after the ending starts a new game")
 
 
 # --- Helpers ----------------------------------------------------------------------
+
+func reload() -> void:
+	reload_current_scene()
+	await frames(4)
+	world = current_scene
+	ninja = world.ninja
+	world.rng.seed = 7
+	freeze_others(null)
+
 
 func freeze_others(keep: Enemy) -> void:
 	for enemy in world.enemies:

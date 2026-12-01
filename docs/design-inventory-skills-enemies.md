@@ -1,6 +1,6 @@
 # Phân tích: kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái
 
-Ngày 2026-12-01 · **Đã duyệt phương án A và triển khai bước 1–6** (bước 7, lưu tiến trình, chưa làm) · Dựa trên code sau đợt [rà soát chiến đấu](review-combat.md). Kết quả và các điểm lệch so với đề xuất ở [mục 9](#9-kết-quả-triển-khai).
+Ngày 2026-12-01 · **Đã duyệt phương án A và triển khai đủ bước 1–7** · Dựa trên code sau đợt [rà soát chiến đấu](review-combat.md). Kết quả và các điểm lệch so với đề xuất ở [mục 9](#9-kết-quả-triển-khai).
 
 ## 0. Tóm tắt
 
@@ -362,7 +362,23 @@ Chủ dự án chọn phương án A. Các mục còn lại lấy theo đề xu�
 - **Nấm Lùn 1 đặt ở x 230**, bên trái bậc đá thấp. Dưới bậc đá chỉ còn 19px nên quái không đứng được ở đó.
 - **Bản đồ chỉ vẽ dải từ y 250 trở xuống**, bỏ phần trời trống để địa hình to và dễ đọc hơn.
 - **Thông báo ngắn (toast)** dưới thanh trên: nhặt đồ, túi đầy, lên cấp, mở khóa kỹ năng.
-- **Chưa làm:** lưu tiến trình (bước 7), nút cảm ứng, bản đồ thế giới, Chim Rừng.
+- **Chưa làm:** nút cảm ứng, bản đồ thế giới, Chim Rừng.
+
+### Lưu tiến trình (bước 7)
+
+| Mục | Cách làm |
+| --- | --- |
+| File | `user://save.json`, JSON có `version`. Bản web nằm trong bộ nhớ của trình duyệt theo địa chỉ trang |
+| Khi nào lưu | Tự lưu cuối khung hình mỗi khi túi, trang bị, cấp, cấp kỹ năng, đồ trên đất hoặc ô bản đồ thay đổi, kể cả khi menu đang mở. Lưu thêm khi đóng cửa sổ |
+| Nội dung | Túi (`id`, `count` từng ô), trang bị (`id` từng ô), cấp, kinh nghiệm, điểm, cấp từng kỹ năng, chuỗi ô đã khám phá, đồ trên đất, quái đã rơi đồ chắc chắn, Bọ Vỏ Cây nhiệm vụ đã hạ |
+| Không lưu | Máu, mana, hồi chiêu, vị trí, quái thường (luôn sống lại như khi hồi sinh) |
+| Khi tải | Đứng ở điểm hồi sinh nếu đã có Lướt Gió, không thì ở đầu màn. Hiện thông báo "Đã tải tiến trình đã lưu" |
+| An toàn | Ghi ra file `.tmp` rồi đổi tên, ghi hỏng thì bản cũ còn nguyên và hiện "Không lưu được tiến trình" một lần. File hỏng, sai phiên bản hoặc mã lạ thì bỏ qua và ghi log |
+| Chơi lại | R giữa màn tải lại bản lưu (giống về điểm hồi sinh). R ở màn hoàn thành xóa bản lưu và chơi từ đầu |
+
+Khác [thiết kế kỹ thuật](technical-design.md): bản đó định lưu ít hơn và luôn tiếp tục ở làng. Demo chưa có làng và có kho đồ, nên lưu thêm đồ trên đất và quái đã hạ để không mất đồ khi thoát. Chưa có menu Chơi mới / Tiếp tục; khi có màn khởi động thì thay R bằng hai nút đó, Chơi mới hỏi xác nhận.
+
+File mới: `save/save_game.gd` (đọc, ghi, xóa), `items/item_db.gd` (tìm vật phẩm theo `id`). Mỗi thành phần có cặp `to_save()` / `load_save()`: `Inventory`, `Equipment`, `Progression`, `SkillCaster`, `AreaMap`. `Enemy.retire()` cho quái nằm xuống mà không rơi đồ.
 
 ### Điều khiển trong menu
 
@@ -378,7 +394,7 @@ Chủ dự án chọn phương án A. Các mục còn lại lấy theo đề xu�
 
 ### Kiểm thử
 
-`tests/smoke.gd` chạy headless với Godot 4.7.2, **86/86 mục đạt**. Phần mới gồm:
+`tests/smoke.gd` chạy headless với Godot 4.7.2, **97/97 mục đạt**. Phần mới gồm:
 
 - Nấm Lùn tiến lại và báo đòn. Đánh trúng lúc nó chuẩn bị thì nó hủy đòn và không ra đòn trong 90 frame sau đó. Nó đánh 8 máu.
 - Nhặt đồ vào túi. Mặc Nón Vải: +10 máu tối đa, +5 giáp, máu hiện tại tăng theo. Tháo ra thì máu tối đa giảm và máu hiện tại bị cắt. Giày +8% tốc độ, giới hạn +15%. Bình máu hồi 30 và bị trừ khỏi túi.
@@ -388,6 +404,7 @@ Chủ dự án chọn phương án A. Các mục còn lại lấy theo đề xu�
 - Tab mở menu và dừng game. Nhân vật không di chuyển khi menu mở. Q/E đổi tab. Dùng bình máu trong túi. Bản đồ đánh dấu ô đã đi và có cổng. M mở và đóng bản đồ.
 - Túi đầy thì đồ nằm lại trên đất, không tháo đồ được. Có chỗ trống thì nhặt tiếp.
 - Ở tốc độ tối đa, nhảy trễ 0, 3 và 5 frame sau khi rời mép đều rơi vực. Nhảy kèm lướt ở tốc độ gốc vẫn qua vực 260px.
+- Bản lưu (bước 7): túi, trang bị, chỉ số, cấp, kinh nghiệm, điểm, cấp kỹ năng, ô bản đồ, Bọ Vỏ Cây nhiệm vụ đã hạ và đồ trên đất đều giữ nguyên sau khi tải lại màn. Tải lại thì đứng ở điểm hồi sinh, đầy máu. Mã vật phẩm lạ bị bỏ qua, số lượng bị cắt theo chồng tối đa, đồ sai ô bị từ chối. File hỏng thì bắt đầu ván mới. R sau màn hoàn thành xóa bản lưu.
 
 Đã chụp từng tab và sửa ba chỗ: chữ mô tả túi bị cắt, bản đồ thừa phần trời, nhãn điểm kỹ năng trên HUD thiếu chữ "điểm".
 

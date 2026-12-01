@@ -1,0 +1,22 @@
+class_name ItemDB
+extends RefCounted
+## Looks items up by id, for loading saves. Add every new item here.
+
+const ITEMS: Array[ItemData] = [
+	preload("res://items/data/wooden_sword.tres"),
+	preload("res://items/data/bamboo_sword.tres"),
+	preload("res://items/data/cloth_hat.tres"),
+	preload("res://items/data/cloth_armor.tres"),
+	preload("res://items/data/grass_boots.tres"),
+	preload("res://items/data/bark_shard.tres"),
+	preload("res://items/data/small_potion.tres"),
+]
+
+
+## Returns the item with this id, or null (with a warning) when it no longer exists.
+static func find(id: String) -> ItemData:
+	for item in ITEMS:
+		if String(item.id) == id:
+			return item
+	push_warning("Save: unknown item id '%s' skipped" % id)
+	return null

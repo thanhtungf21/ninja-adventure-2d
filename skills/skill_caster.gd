@@ -5,6 +5,7 @@ extends Node
 signal mana_changed(mana: float, max_mana: float)
 signal skill_cast(slot: int, skill: SkillData)
 signal cast_failed(slot: int, reason: Result)
+signal levels_changed
 
 enum Result { OK, EMPTY, LOCKED, COOLDOWN, NO_MANA, MAX_LEVEL, NO_POINTS, LEVEL_TOO_LOW }
 
@@ -109,6 +110,7 @@ func is_unlocked(id: StringName) -> bool:
 
 func unlock(id: StringName) -> void:
 	levels[id] = maxi(1, level_of(id))
+	levels_changed.emit()
 
 
 func can_upgrade(slot: int, progression: Progression) -> Result:
@@ -136,6 +138,7 @@ func upgrade(slot: int, progression: Progression) -> Result:
 	var next_level := level_of(skill.id) + 1
 	progression.spend(skill.at_level(next_level).cost)
 	levels[skill.id] = next_level
+	levels_changed.emit()
 	return Result.OK
 
 
@@ -152,3 +155,19 @@ func cooldown_ratio(slot: int) -> float:
 	if data == null or data.cooldown <= 0.0:
 		return 0.0
 	return clampf(cooldowns[slot] / data.cooldown, 0.0, 1.0)
+
+
+## Saved form: {"<skill id>": level}.
+func to_save() -> Dictionary:
+	var result := {}
+	for id in levels:
+		result[String(id)] = levels[id]
+	return result
+
+
+## Restores skill levels for skills in the slots. Unknown ids are ignored, levels clamped to the skill's range.
+func load_save(data: Dictionary) -> void:
+	for skill in slots:
+		if skill != null and data.has(String(skill.id)):
+			levels[skill.id] = clampi(int(data[String(skill.id)]), 0, skill.max_level())
+	levels_changed.emit()

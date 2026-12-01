@@ -63,7 +63,7 @@ func _draw() -> void:
 		panel(Rect2(233, 193, 494, 150))
 		draw_string(font, Vector2(255, 242), "Đã vượt Rừng Bờ Suối!", HORIZONTAL_ALIGNMENT_CENTER, 450, 29, WHITE)
 		draw_string(font, Vector2(255, 279), "Bạn đã mở Lướt Gió và đến được cổng rừng.", HORIZONTAL_ALIGNMENT_CENTER, 450, 17, ACCENT)
-		draw_string(font, Vector2(255, 311), "Nhấn R để chơi lại", HORIZONTAL_ALIGNMENT_CENTER, 450, 16, MUTED)
+		draw_string(font, Vector2(255, 311), "Nhấn R để chơi lại từ đầu", HORIZONTAL_ALIGNMENT_CENTER, 450, 16, MUTED)
 
 
 func draw_resources(font: Font) -> void:
@@ -101,7 +101,7 @@ func draw_toasts(font: Font) -> void:
 func draw_skill_bar(font: Font) -> void:
 	panel(Rect2(22, 452, 916, 70))
 	draw_string(font, Vector2(42, 480), "A/D  Di chuyển    Space  Nhảy    S  Ngồi    J  Đánh", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, WHITE)
-	draw_string(font, Vector2(42, 506), "L  Đỡ / phản đòn    Tab  Túi đồ    M  Bản đồ    R  Chơi lại", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, WHITE)
+	draw_string(font, Vector2(42, 506), "L  Đỡ / phản đòn    Tab  Túi đồ    M  Bản đồ    R  Về điểm lưu", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, WHITE)
 	if ninja.blocking:
 		draw_string(font, Vector2(540, 493), "ĐANG ĐỠ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ACCENT)
 

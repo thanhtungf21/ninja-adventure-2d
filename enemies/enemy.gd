@@ -186,12 +186,17 @@ func on_blocked(perfect: bool) -> void:
 
 
 func _defeat() -> void:
+	retire()
+	defeated.emit(self)
+
+
+## Puts the enemy down without rewards, e.g. when a save says it was already beaten.
+func retire() -> void:
 	_enter(Phase.DEFEATED, 0.0)
 	velocity = Vector2.ZERO
 	hurtbox.set_enabled(false)
 	collider.set_deferred("disabled", true)
 	visible = false
-	defeated.emit(self)
 
 
 func revive() -> void:

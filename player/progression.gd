@@ -34,3 +34,14 @@ func spend(points: int) -> bool:
 	skill_points -= points
 	changed.emit()
 	return true
+
+
+func to_save() -> Dictionary:
+	return {"level": level, "xp": xp, "skill_points": skill_points}
+
+
+func load_save(data: Dictionary) -> void:
+	level = maxi(1, int(data.get("level", 1)))
+	xp = clampi(int(data.get("xp", 0)), 0, xp_to_next() - 1)
+	skill_points = maxi(0, int(data.get("skill_points", STARTING_POINTS)))
+	changed.emit()

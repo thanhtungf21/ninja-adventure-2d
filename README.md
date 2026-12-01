@@ -33,11 +33,12 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 | Menu: Nhân vật, Túi đồ, Kỹ năng, Bản đồ (game tạm dừng) | Tab |
 | Mở thẳng Bản đồ | M |
 | Trong menu: đổi tab · chọn · dùng/mặc · vứt | Q/E · mũi tên · Enter hoặc J · X |
-| Chơi lại | R |
+| Về điểm lưu (sau màn hoàn thành: chơi lại từ đầu) | R |
 
 - Kỹ năng tốn mana và có thời gian hồi. Mana tự hồi theo thời gian. Phản đòn thành công làm quái choáng và hồi mana.
 - Hạ quái để nhận kinh nghiệm và đồ. Mặc vũ khí, nón, áo, giày trong tab Nhân vật. Lên cấp nhận điểm để nâng kỹ năng trong tab Kỹ năng.
 - Nấm Lùn chậm và báo đòn lâu. Đánh trúng khi nó đang chuẩn bị sẽ ngắt đòn.
+- Game tự lưu túi, trang bị, cấp, kỹ năng và bản đồ. Mở lại sẽ tiếp tục ở điểm hồi sinh.
 - Đánh bại Bọ Vỏ Cây, đi qua mảnh nó rơi để mở **Lướt Gió**.
 - Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Vượt con bọ canh cổng rồi đi tới cổng để hoàn thành màn.
 - Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.

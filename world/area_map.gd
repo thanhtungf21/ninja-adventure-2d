@@ -29,15 +29,18 @@ func cell_of(point: Vector2) -> Vector2i:
 	return Vector2i(clampi(floori(point.x / cell.x), 0, columns - 1), clampi(floori(point.y / cell.y), 0, rows - 1))
 
 
-## Marks the cell under `point` and its neighbours as explored.
-func discover_around(point: Vector2) -> void:
+## Marks the cell under `point` and its neighbours as explored. Returns true if any cell was new.
+func discover_around(point: Vector2) -> bool:
 	var center := cell_of(point)
+	var found := false
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var x := center.x + dx
 			var y := center.y + dy
-			if x >= 0 and x < columns and y >= 0 and y < rows:
+			if x >= 0 and x < columns and y >= 0 and y < rows and discovered[y * columns + x] == 0:
 				discovered[y * columns + x] = 1
+				found = true
+	return found
 
 
 func is_discovered(column: int, row: int) -> bool:
@@ -54,3 +57,20 @@ func explored_ratio() -> float:
 	for value in discovered:
 		count += value
 	return float(count) / float(discovered.size())
+
+
+## Saved form: one character per cell ("1" explored, "0" not), row by row.
+func to_save() -> String:
+	var text := ""
+	for value in discovered:
+		text += "1" if value == 1 else "0"
+	return text
+
+
+## Restores explored cells. Ignored when the grid size changed since the save.
+func load_save(text: String) -> void:
+	if text.length() != discovered.size():
+		push_warning("Save: map size changed, explored cells reset")
+		return
+	for index in range(discovered.size()):
+		discovered[index] = 1 if text[index] == "1" else 0

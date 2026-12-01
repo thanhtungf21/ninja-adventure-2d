@@ -47,3 +47,24 @@ func unequip(slot: int, bag: Inventory) -> bool:
 		return false
 	set_item(slot, null)
 	return true
+
+
+## Saved form: {"<slot number>": "<item id>"}.
+func to_save() -> Dictionary:
+	var result := {}
+	for slot in items:
+		result[str(slot)] = String(items[slot].id)
+	return result
+
+
+## Restores worn items. Slots missing from the save end up empty; items in the wrong slot are skipped.
+func load_save(data: Dictionary) -> void:
+	items.clear()
+	for slot in SLOTS:
+		var id = data.get(str(slot))
+		if id == null:
+			continue
+		var item := ItemDB.find(str(id))
+		if item != null and item.is_equipment() and item.slot == slot:
+			items[slot] = item
+	changed.emit()

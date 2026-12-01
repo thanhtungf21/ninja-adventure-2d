@@ -44,6 +44,11 @@ var quest_beetle: Beetle
 var guard_beetle: Beetle
 var rng := RandomNumberGenerator.new()
 var elapsed := 0.0
+## True while a save is being applied, so loading does not write the file back.
+var loading := false
+var save_queued := false
+## Remembers a failed write so the warning toast shows once, not every frame.
+var save_failed := false
 
 
 func _ready() -> void:
@@ -90,6 +95,9 @@ func _ready() -> void:
 	menu = GameMenu.new()
 	overlay.add_child(menu)
 	menu.bind(ninja, self)
+	load_progress()
+	for source in [ninja.inventory.changed, ninja.equipment.changed, ninja.progression.changed, ninja.caster.levels_changed]:
+		source.connect(queue_save)
 	update_hud()
 
 
@@ -121,6 +129,7 @@ func spawn_pickup(item: ItemData, spot: Vector2, count := 1) -> Pickup:
 	var pickup := Pickup.new(item, count)
 	pickup.position = spot
 	add_child(pickup)
+	queue_save()
 	return pickup
 
 
@@ -157,10 +166,14 @@ func collect_pickups() -> void:
 			pickup.queue_free()
 		else:
 			pickup.count = left
+		queue_save()
 
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
+		# After the ending R starts a new game; mid-run it reloads the last save.
+		if ninja.finished:
+			SaveGame.erase()
 		get_tree().reload_current_scene()
 		return
 	elapsed += delta
@@ -169,7 +182,8 @@ func _physics_process(delta: float) -> void:
 		if ninja.position.y > 590.0 or ninja.health.is_dead():
 			reset_ninja()
 		ninja.position.x = clampf(ninja.position.x, 15.0, WORLD_WIDTH - 16.0)
-		area_map.discover_around(ninja.position)
+		if area_map.discover_around(ninja.position):
+			queue_save()
 		if ninja.has_skill(DASH_ID) and ninja.position.x >= EXIT_X and ninja.is_on_floor():
 			ninja.finished = true
 			ninja.velocity = Vector2.ZERO
@@ -189,6 +203,82 @@ func reset_ninja() -> void:
 		if enemy == quest_beetle and enemy.is_defeated():
 			continue
 		enemy.revive()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_progress()
+
+
+# --- Saving -------------------------------------------------------------------
+
+## Writes once at the end of the frame, however many changes happened in it. Runs while paused too.
+func queue_save() -> void:
+	if loading or save_queued:
+		return
+	save_queued = true
+	save_progress.call_deferred()
+
+
+func save_progress() -> void:
+	save_queued = false
+	if loading or ninja == null:
+		return
+	var drops := []
+	for pickup in pickups():
+		drops.append({"id": String(pickup.item.id), "count": pickup.count, "x": pickup.position.x, "y": pickup.position.y})
+	var bonus := []
+	for enemy in enemies:
+		bonus.append(enemy.bonus_given)
+	var saved := SaveGame.write({
+		"bag": ninja.inventory.to_save(),
+		"equipment": ninja.equipment.to_save(),
+		"progression": ninja.progression.to_save(),
+		"skills": ninja.caster.to_save(),
+		"map": area_map.to_save(),
+		"pickups": drops,
+		"bonus_given": bonus,
+		"quest_beetle_down": quest_beetle.is_defeated(),
+	})
+	if not saved and not save_failed:
+		hud.toast("Không lưu được tiến trình")
+	save_failed = not saved
+
+
+## Applies the save, if any. Health and mana start full; the player starts at the checkpoint they reached.
+func load_progress() -> void:
+	var data := SaveGame.read()
+	if data.is_empty():
+		return
+	loading = true
+	ninja.inventory.load_save(_as_array(data.get("bag")))
+	ninja.equipment.load_save(_as_dict(data.get("equipment")))
+	ninja.progression.load_save(_as_dict(data.get("progression")))
+	ninja.caster.load_save(_as_dict(data.get("skills")))
+	area_map.load_save(str(data.get("map", "")))
+	var bonus := _as_array(data.get("bonus_given"))
+	for index in range(mini(bonus.size(), enemies.size())):
+		enemies[index].bonus_given = bool(bonus[index])
+	if bool(data.get("quest_beetle_down", false)):
+		quest_beetle.retire()
+	for entry in _as_array(data.get("pickups")):
+		if not entry is Dictionary:
+			continue
+		var item := ItemDB.find(str(entry.get("id", "")))
+		if item != null:
+			spawn_pickup(item, Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0))), maxi(1, int(entry.get("count", 1))))
+	var start_x := CHECKPOINT_X if ninja.has_skill(DASH_ID) else START_X
+	ninja.respawn(Vector2(start_x, GROUND_Y - 3.0))
+	loading = false
+	hud.toast("Đã tải tiến trình đã lưu")
+
+
+static func _as_array(value) -> Array:
+	return value if value is Array else []
+
+
+static func _as_dict(value) -> Dictionary:
+	return value if value is Dictionary else {}
 
 
 func update_hud() -> void:
