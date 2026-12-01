@@ -3,11 +3,11 @@ extends RefCounted
 
 static func draw(canvas: CanvasItem, shape: int, radius: float, fill: Color, edge: Color) -> void:
 	match shape:
-		WeaponProfile.SweepShape.LONG_ARC:
+		ComboStep.SweepShape.LONG_ARC:
 			crescent(canvas, radius, -1.45, 0.62, 5.0, fill, edge)
-		WeaponProfile.SweepShape.CHOP:
+		ComboStep.SweepShape.CHOP:
 			crescent(canvas, radius, -1.95, 0.95, 12.0, fill, edge)
-		WeaponProfile.SweepShape.STAB:
+		ComboStep.SweepShape.STAB:
 			stab(canvas, radius, fill, edge)
 		_:
 			crescent(canvas, radius, -1.12, 0.43, 8.5, fill, edge)

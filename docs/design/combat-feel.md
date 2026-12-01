@@ -1,7 +1,7 @@
 # Thiết kế: cảm giác đánh, chuỗi đòn và hiệu ứng trúng đòn
 
 Loại: thiết kế (design), làm theo luồng ui-flow (task MOTION). Cập nhật: 2026-12-01.
-Quyết định liên quan: [ADR-0006](../adr/0006-per-entity-hitstop.md) (đã làm), [ADR-0009](../adr/0009-combo-chains.md), [ADR-0010](../adr/0010-hit-feedback-material-particles.md). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md) phần F.
+Quyết định liên quan: [ADR-0006](../adr/0006-per-entity-hitstop.md), [ADR-0009](../adr/0009-combo-chains.md) (chuỗi, phương án A), [ADR-0010](../adr/0010-hit-feedback-material-particles.md) (hiệu ứng, phương án B) — cả ba đã làm. Thông số thật nằm trong mã; chỗ khác thiết kế ghi trong ADR. Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md) phần F.
 
 ## 1. Ngữ cảnh (B1)
 
@@ -9,7 +9,7 @@ Quyết định liên quan: [ADR-0006](../adr/0006-per-entity-hitstop.md) (đã 
 - **Mục đích:** mỗi nhát chém phải cho biết ngay *có trúng không, mạnh cỡ nào, quái còn bao nhiêu sức*, mà không che dấu hiệu báo đòn của quái.
 - **Hành động chính:** bấm J (chém) liên tục, xen kẽ L (đỡ) và kỹ năng.
 
-### Hiện trạng sau W1
+### Hiện trạng trước khi làm F1–F2 (sau W1)
 
 | Lớp phản hồi | Có chưa | Ở đâu |
 | --- | --- | --- |
@@ -115,8 +115,8 @@ Mọi lớp xuất hiện **tại điểm chạm** = tâm phần giao giữa vù
 
 | Lớp | Hình | Thời lượng | Ghi chú |
 | --- | --- | --- | --- |
-| Tia trúng | 4–6 tia sáng dài 10–16 px hình sao, nghiêng theo hướng chém | 0.10s | Màu kem `#fff4ca`. Đòn kết thêm vòng tròn nở 0→18 px |
-| Hạt văng | 6–10 hạt vuông 2–3 px; hạ quái 16–20 hạt | 0.35–0.5s | Vận tốc 120–260 px/s theo hướng đánh ±35°, trọng lực 900. Chạm đất thì nằm lại, mờ trong 0.3s |
+| Tia trúng | 5 tia sáng dài 12–20 px hình sao, nghiêng theo hướng chém | 0.10s | Màu kem `#fff4ca`. Đòn kết thêm vòng tròn nở 0→18 px |
+| Hạt văng | 6–10 hạt vuông 3–4 px; hạ quái 16–20 hạt | 0.35–0.5s | Vận tốc 120–260 px/s theo hướng đánh ±35°, trọng lực 900. Chạm đất thì nằm lại, mờ trong 0.3s |
 | Số sát thương | Chữ 13 px, viền tối 1 px | 0.5s | Bay lên 18 px (ease-out), mờ ở 0.15s cuối, lệch ngang ngẫu nhiên ±6 px để không chồng |
 | Nháy sáng quái | Có sẵn | 0.18s | Giữ |
 | Hitstop | Có sẵn | theo bảng mục 3 | Hạt và số **vẫn chạy** trong lúc khựng, để khựng không thành đứng hình hoàn toàn |
@@ -139,9 +139,9 @@ Tùy chọn trong cài đặt: **Màu vật liệu** (mặc định) · **Máu �
 | Loại | Màu | Cỡ |
 | --- | --- | --- |
 | Đòn thường | Trắng | 13 px |
-| Đòn kết chuỗi, đòn sau phản đòn | Vàng `#ffd79b` | 15 px, nảy to 1.2× rồi về 1.0 trong 0.08s |
-| Kỹ năng | Màu của kỹ năng | 13 px |
-| Người chơi mất máu | Đỏ nhạt | 13 px, bay xuống thay vì lên |
+| Đòn kết chuỗi, đòn sau phản đòn | Vàng (`Palette.XP`) | 15 px, nảy to 1.2× rồi về 1.0 trong 0.08s |
+| Kỹ năng | Xanh mana (`Palette.MANA`) | 13 px |
+| Người chơi mất máu | Đỏ nhạt (`Palette.HEALTH`) | 13 px, bay lên từ trên đầu |
 
 Đếm chuỗi kiểu "3 HIT" không đề xuất cho bản này: trận ngắn, quái ít máu, con số chỉ thêm rối trên màn nhỏ.
 
@@ -199,7 +199,19 @@ Nhiều nguồn tìm được là blog không trích dẫn; số khung ở đây
 | B. Chỉ Song đoản có chuỗi | Kiếm giữ một nhát | Làm cùng W3 | Thấp, nhưng vũ khí mặc định vẫn đơn điệu |
 | C. Chuỗi chỉ tiến khi đánh trúng | Đánh hụt thì về nhát 1 | Như A + theo dõi trúng | Khó đoán, phạt người mới |
 
-## 8. Tự kiểm (B7) cho phần đã làm (W1)
+## 8. Tự kiểm (B7)
+
+### F1–F2
+
+- [x] Smoke test: `test_combo` (thứ tự 1→2→3, về bước 1 khi bấm muộn hoặc sau đòn kết, bấm trước khi ra đòn không xếp hàng, đòn kết ×1.3, bị trúng thì mất chuỗi), `test_impact_fx` (số hạt, màu vật liệu, giới hạn 96, tự hết, máu đỏ, tắt hạt/số, số xếp chồng), DPS chuỗi kiếm 35.9.
+- [x] Chụp trong bản chạy (960×540, Bọ Vỏ Cây ở bờ suối): ba bước kiếm, hạt, tia, số, số của người chơi. Đã chỉnh cỡ hạt/tia, vị trí và xếp chồng số sau khi xem ảnh.
+- [x] Hạt và số dừng khi mở menu (cây cảnh tạm dừng), vẫn chạy trong lúc khựng.
+- [x] Số có viền tối 3 px; đòn kết phân biệt bằng cỡ chữ và độ nảy, không chỉ màu.
+- [ ] Chưa chơi thử bằng tay để cảm nhịp chuỗi và độ dài cửa sổ 0.25s.
+- [ ] Chưa thử trên điện thoại / web.
+- [ ] Chưa có menu cài đặt để người chơi tự tắt hạt, số, rung, khựng (F3).
+
+### W1
 
 - [x] Hitstop, rung màn, `skill_scale`, vệt theo hình: smoke test qua (`test_game_feel`).
 - [x] Tắt được khựng và rung (`GameFeel`) — chưa có menu cài đặt.

@@ -11,7 +11,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | Bước | Nội dung | Phụ thuộc | Kiểm tra | Trạng thái |
 | --- | --- | --- | --- | --- |
 | W0 | `WeaponProfile`, Kiếm Gỗ/Tre dùng profile bằng hằng cũ (ADR-0002) | — | Smoke test; cảm giác đánh không đổi | ✅ `d192c8e` |
-| W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ |
+| W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ `25d9834` |
 | W2 | Côn Tre: profile + món + rơi đồ, vẽ tạm bằng mã | W1, ADR-0008 | Hạ Nấm không bị chạm; đánh hụt Bọ thì bị húc | ⏸ |
 | W3 | Song đoản + pose `thrust` | F2, ADR-0008 | Chuỗi bỏ khi bấm muộn; nhát 3 đẩy lùi | ⏸ |
 | W4 | Atlas tách vũ khí + `swing_keys` (= C3) | Atlas mới, ADR-0003 | Ảnh chụp từng vũ khí, hai hướng | ⏸ |
@@ -22,8 +22,8 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 
 | Bước | Nội dung | Phụ thuộc | Kiểm tra | Trạng thái |
 | --- | --- | --- | --- | --- |
-| F1 | Hiệu ứng trúng đòn: tia, hạt theo vật liệu, số sát thương (ADR-0010) | W1 | Hạt không vượt 96; tắt được; không che dấu báo đòn | ⏸ chọn phương án A/B/C |
-| F2 | Chuỗi đòn `ComboStep` (ADR-0009), kiếm 3 bước | W1 | Thứ tự bước, về bước 1, nấm không bị khóa chết | ⏸ chọn phương án A/B/C |
+| F1 | Hiệu ứng trúng đòn: tia, hạt theo vật liệu, số sát thương (ADR-0010) | W1 | Hạt không vượt 96; tắt được; không che dấu báo đòn | ✅ phương án B |
+| F2 | Chuỗi đòn `ComboStep` (ADR-0009), kiếm 3 bước | W1 | Thứ tự bước, về bước 1, đòn kết ×1.3 | ✅ phương án A |
 | F3 | Mục cài đặt: rung, khựng, hạt, số sát thương, kiểu máu | F1 | Bàn phím + cảm ứng | ⬜ |
 | F4 | Âm thanh trúng đòn theo vật liệu | F1 | — | ⬜ |
 | F5 | Đòn trên không | F2 | Chém khi nhảy và khi rơi, hai hướng | ⬜ |
@@ -44,10 +44,9 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | ADR | Câu hỏi |
 | --- | --- |
 | [0008](../adr/0008-weapon-roster-wave-1.md) | Côn + Song đoản, hay Thương? Nguồn vũ khí? Giới hạn theo nhân vật? |
-| [0009](../adr/0009-combo-chains.md) | Chuỗi cho mọi vũ khí, chỉ dao, hay chỉ khi trúng? |
-| [0010](../adr/0010-hit-feedback-material-particles.md) | Hiệu ứng A / B / C? |
 | [0004](../adr/0004-character-switch-at-checkpoint.md) | Trang bị, cấp chung hay riêng? Mở nhân vật bằng gì? |
 
 ## Nhật ký
 
 - 2026-12-01: W0 xong (`d192c8e`). W1 xong: `skill_scale`, hitstop theo đối tượng, rung khi hạ quái, `art/slash_fx.gd`, `attack_buffer`. Tách tài liệu thành product / design / adr / plans / reviews / research.
+- 2026-12-01: F1 (hiệu ứng trúng đòn, phương án B) và F2 (chuỗi đòn, phương án A) xong. Chụp kiểm trong bản chạy, chỉnh cỡ hạt/tia và vị trí số.

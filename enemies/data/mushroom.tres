@@ -29,6 +29,7 @@ leash_margin = 45.0
 body_size = Vector2(30, 24)
 hitbox_size = Vector2(34, 22)
 hitbox_offset = Vector2(16, -12)
+hit_colors = PackedColorArray(0.8, 0.36, 0.24, 1, 0.95, 0.86, 0.7, 1, 0.62, 0.22, 0.16, 1)
 xp = 10
 loot_items = Array[ExtResource("2")]([ExtResource("item_0")])
 loot_chances = PackedFloat32Array(0.35)

@@ -267,7 +267,7 @@ Pose thân cần thêm: `thrust` (Song đoản nhát 3), có thể dùng cho th�
 | --- | --- | --- |
 | ✅ Thêm `skill_scale` vào profile, `Ninja.skill_damage()` nhân thêm | `items/weapon_profile.gd`, `demo/ninja.gd` | Kiếm 1.0 nên không đổi số hiện tại |
 | Cờ `breaks_armor` trên `Hitbox`, `Enemy._on_hit` bỏ qua giáp khi có cờ | `combat/hitbox.gd`, `enemies/enemy.gd` | Một dòng điều kiện |
-| Chuỗi đòn: thiết kế ở [combat-feel.md](combat-feel.md) mục 2 | `items/weapon_profile.gd`, `demo/ninja.gd` | Nhát cuối đổi knockback và sát thương |
+| ✅ Chuỗi đòn (`ComboStep`, kiếm 3 bước): [combat-feel.md](combat-feel.md) mục 2 | `items/weapon_profile.gd`, `demo/ninja.gd` | Nhát cuối đổi knockback và sát thương |
 | `lock_move` (Đại đao đứng yên khi chém) | như trên | Đặt `velocity.x = 0` trong lúc `Action.ATTACK` |
 | `parry_window`, `parry_mana`, `block_push_scale`, `riposte_mult` | như trên | `Ninja` đọc từ profile thay cho hằng `PARRY_*` |
 | ✅ Hitstop + rung màn | `demo/ninja.gd`, `enemies/enemy.gd`, `demo/forest.gd` (camera), `combat/game_feel.gd` | Dùng chung mọi vũ khí. Xem [ADR-0006](../adr/0006-per-entity-hitstop.md) |

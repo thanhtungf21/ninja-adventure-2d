@@ -40,6 +40,7 @@ var ninja: Ninja
 var hud: Hud
 var menu: GameMenu
 var camera: Camera2D
+var impact_fx: ImpactFx
 var shake := 0.0
 var shake_time := 0.0
 var shake_rng := RandomNumberGenerator.new()
@@ -97,6 +98,10 @@ func _ready() -> void:
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(camera)
 	ninja.impact.connect(_on_impact)
+	impact_fx = ImpactFx.new()
+	add_child(impact_fx)
+	ninja.struck.connect(_on_ninja_struck)
+	ninja.hurt.connect(_on_ninja_hurt)
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	hud = Hud.new()
@@ -338,6 +343,15 @@ func update_camera() -> void:
 	camera.position = Vector2(center_x, GROUND_Y + (VIEW_SIZE.y * 0.5 - ground_screen_y) / zoom)
 	camera.offset = shake_offset()
 	camera.force_update_scroll()
+
+
+func _on_ninja_struck(point: Vector2, dir: float, enemy: Enemy, damage: int, finisher: bool, skill: bool) -> void:
+	var kind := ImpactFx.Kind.SKILL if skill else (ImpactFx.Kind.FINISHER if finisher else ImpactFx.Kind.NORMAL)
+	impact_fx.enemy_hit(point, dir, enemy.global_position.y, enemy.data.hit_colors, damage, kind, enemy.health.is_dead())
+
+
+func _on_ninja_hurt(point: Vector2, dir: float, damage: int) -> void:
+	impact_fx.player_hit(point, dir, ninja.global_position.y, damage)
 
 
 func _on_impact(strength: float) -> void:

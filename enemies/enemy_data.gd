@@ -35,6 +35,8 @@ extends Resource
 @export var hitbox_size := Vector2(34, 22)
 ## Hitbox centre relative to the feet; x is mirrored by facing.
 @export var hitbox_offset := Vector2(16, -12)
+## Colours of the bits that fly off when struck (cap pieces, bark chips, sap).
+@export var hit_colors := PackedColorArray([Color("#f2dcb2")])
 @export var xp := 10
 @export var loot_items: Array[ItemData] = []
 ## Drop chance per entry of loot_items, 0..1.

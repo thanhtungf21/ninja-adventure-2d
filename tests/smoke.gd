@@ -30,7 +30,9 @@ func run() -> void:
 
 	await test_basics()
 	await test_weapon_profile()
+	await test_combo()
 	await test_game_feel()
+	await test_impact_fx()
 	await test_mushroom_interrupt()
 	await test_items_and_stats()
 	await test_beetle_combat()
@@ -107,17 +109,71 @@ func test_weapon_profile() -> void:
 	var sword := WOODEN.weapon
 	check(sword != null and BAMBOO.weapon == sword, "both swords share the sword profile")
 	check(ninja.weapon_profile == sword, "worn wooden sword drives the swing")
-	check(sword.attack_time == 0.28 and sword.active_from == 0.05 and sword.active_to == 0.18, "sword keeps original timing")
-	check(sword.pose_at(0.0) == &"wind" and sword.pose_at(0.1) == &"slash" and sword.pose_at(0.2) == &"recover", "swing poses follow profile timing")
+	check(sword.steps.size() == 3, "sword chain has 3 steps")
+	var first := sword.step(0)
+	check(first.attack_time == 0.28 and first.active_from == 0.05 and first.active_to == 0.18, "first sword step keeps original timing")
+	check(first.pose_at(0.0) == &"wind" and first.pose_at(0.1) == &"slash" and first.pose_at(0.2) == &"recover", "swing poses follow step timing")
+	var chain_damage := 0.0
+	var chain_time := 0.0
+	for step in sword.steps:
+		chain_damage += 10.0 * step.damage_mult
+		chain_time += step.attack_time
+	check(absf(chain_damage / chain_time - 10.0 / 0.28) < 1.5, "sword chain DPS stays near single swing (%.1f)" % (chain_damage / chain_time))
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, null)
 	check(ninja.weapon_profile == Ninja.UNARMED, "empty weapon slot falls back to unarmed")
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
 	ninja.facing = 1.0
 	ninja._start_attack()
-	check(ninja.attack_box.shape.size == sword.hitbox_size and is_equal_approx(ninja.attack_box.collider.position.x, sword.reach), "attack box uses profile size and reach")
-	check(ninja.attack_box.knockback == sword.knockback, "attack knockback comes from profile")
-	ninja.swing = ninja.weapon_profile
+	check(ninja.attack_box.shape.size == first.hitbox_size and is_equal_approx(ninja.attack_box.collider.position.x, first.reach), "attack box uses step size and reach")
+	check(ninja.attack_box.knockback == first.knockback, "attack knockback comes from step")
 	ninja._end_action()
+	ninja._break_combo()
+
+
+func test_combo() -> void:
+	freeze_others(null)
+	ninja.facing = 1.0
+	var sword := WOODEN.weapon
+	# Press once per swing, after it goes live: the chain walks 1 → 2 → 3 → 1.
+	var seen: Array[int] = []
+	for press in range(4):
+		await tap("attack", 0)
+		seen.append(ninja.combo_index)
+		await wait_for(func() -> bool: return ninja.action == Ninja.Action.ATTACK and ninja.action_time >= ninja.swing.active_from, 30)
+		if press < 3:
+			Input.action_press("attack")
+			await frames(1)
+			Input.action_release("attack")
+		await wait_for(func() -> bool: return ninja.action == Ninja.Action.ATTACK and ninja.combo_index != seen[-1] or ninja.action == Ninja.Action.NONE, 40)
+	check(seen.slice(0, 3) == [0, 1, 2], "chain runs steps 1, 2, 3 (%s)" % str(seen))
+	await frames(40)
+	check(ninja.action == Ninja.Action.NONE, "chain stops after the finisher")
+
+	await tap("attack", 0)
+	check(ninja.combo_index == 0, "fresh press after the chain starts at step 1")
+	await frames(40)
+	await tap("attack", 0)
+	check(ninja.combo_index == 0, "press after the combo window restarts the chain")
+	await frames(30)
+
+	await tap("attack", 0)
+	Input.action_press("attack")
+	await frames(1)
+	Input.action_release("attack")
+	check(not ninja.combo_queued, "press before the swing goes live does not queue")
+	await frames(30)
+	ninja._break_combo()
+
+	ninja._start_attack()
+	ninja._end_action()
+	ninja.combo_timer = 0.2
+	ninja.combo_next = 2
+	ninja._start_attack()
+	var finisher_damage := ninja.attack_box.damage
+	check(ninja.is_finisher() and finisher_damage == roundi(ninja.stats.attack * 1.3), "finisher deals ×1.3 (%d)" % finisher_damage)
+	ninja._begin(Ninja.Action.HURT, 0.01)
+	check(ninja.combo_timer == 0.0 and ninja.combo_next == 0, "getting hit breaks the chain")
+	await frames(3)
 
 
 func test_game_feel() -> void:
@@ -125,10 +181,18 @@ func test_game_feel() -> void:
 	var shakes: Array[float] = []
 	var record := func(strength: float) -> void: shakes.append(strength)
 	ninja.impact.connect(record)
+	var hits: Array = []
+	var log_hit := func(point: Vector2, dir: float, enemy: Enemy, damage: int, finisher: bool, skill: bool) -> void:
+		hits.append([point, enemy, damage, finisher, skill])
+	ninja.struck.connect(log_hit)
+	ninja.swing = WOODEN.weapon.step(0)
+	ninja.swing_profile = WOODEN.weapon
+	ninja.combo_index = 0
 
-	ninja._on_strike(beetle.hurtbox, true)
+	ninja._on_strike(beetle.hurtbox, ninja.attack_box, Ninja.Strike.BASIC)
 	check(is_equal_approx(ninja.hitstop, 0.04) and is_equal_approx(beetle.hitstop, 0.04), "sword hit freezes both for 0.04s")
 	check(shakes.is_empty(), "plain sword hit does not shake the camera")
+	check(hits.size() == 1 and hits[0][1] == beetle and not hits[0][3], "hit is reported for effects")
 	var held := beetle.position
 	await frames(1)
 	check(beetle.position == held and beetle.hitstop < 0.04, "frozen enemy does not move")
@@ -136,18 +200,26 @@ func test_game_feel() -> void:
 	check(ninja.hitstop == 0.0 and beetle.hitstop == 0.0, "hitstop wears off")
 
 	beetle.health.current = 0
-	ninja._on_strike(beetle.hurtbox, true)
+	ninja._on_strike(beetle.hurtbox, ninja.attack_box, Ninja.Strike.BASIC)
 	check(is_equal_approx(beetle.hitstop, 0.04 * Ninja.KILL_HITSTOP), "kill freezes longer")
 	check(shakes == [Ninja.KILL_SHAKE], "kill shakes the camera")
 	beetle.health.refill()
 	ninja.hitstop = 0.0
 	beetle.hitstop = 0.0
 
+	var star := Shuriken.new(Layers.ENEMY_HURTBOX, 520.0, -1.0, 10)
+	ninja._on_strike(beetle.hurtbox, star, Ninja.Strike.PROJECTILE)
+	check(ninja.hitstop == 0.0 and beetle.hitstop > 0.0, "shuriken freezes the target, not the thrower")
+	check(hits[-1][4], "shuriken hit counts as skill")
+	star.free()
+	beetle.hitstop = 0.0
+
 	GameFeel.hitstop = false
-	ninja._on_strike(beetle.hurtbox, true)
+	ninja._on_strike(beetle.hurtbox, ninja.attack_box, Ninja.Strike.BASIC)
 	check(ninja.hitstop == 0.0 and beetle.hitstop == 0.0, "hitstop can be switched off")
 	GameFeel.hitstop = true
 	ninja.impact.disconnect(record)
+	ninja.struck.disconnect(log_hit)
 
 	var level := SkillLevel.new()
 	level.multiplier = 1.5
@@ -162,6 +234,40 @@ func test_game_feel() -> void:
 	await frames(1)
 	check(ninja.action == Ninja.Action.ATTACK, "buffered attack fires when free")
 	await frames(20)
+	ninja._break_combo()
+
+
+func test_impact_fx() -> void:
+	var fx: ImpactFx = world.impact_fx
+	var colors := PackedColorArray([Color.RED, Color.BLUE])
+	fx.bits.clear()
+	fx.numbers.clear()
+	fx.sparks.clear()
+	fx.enemy_hit(Vector2(300, 380), 1.0, 416.0, colors, 12, ImpactFx.Kind.NORMAL, false)
+	check(fx.sparks.size() == 1 and fx.bits.size() >= 6 and fx.bits.size() <= 10, "hit makes a spark and 6–10 bits (%d)" % fx.bits.size())
+	check(fx.bits.all(func(bit: Dictionary) -> bool: return bit.color in colors), "bits use the enemy's material colours")
+	check(fx.numbers.size() == 1 and fx.numbers[0].text == "12", "damage number shows the damage")
+	fx.number(Vector2(300, 356), 7, ImpactFx.Kind.FINISHER)
+	check(fx.numbers[1].at.y <= fx.numbers[0].at.y - ImpactFx.NUMBER_STACK_GAP + 0.01, "second number stacks above the first")
+	for index in range(20):
+		fx.enemy_hit(Vector2(300, 380), 1.0, 416.0, colors, 5, ImpactFx.Kind.NORMAL, true)
+	check(fx.bits.size() == ImpactFx.MAX_BITS, "bits are capped at %d" % ImpactFx.MAX_BITS)
+	await frames(75)
+	check(fx.sparks.is_empty() and fx.numbers.is_empty() and fx.bits.is_empty(), "effects clear themselves")
+
+	GameFeel.blood_style = GameFeel.BloodStyle.RED
+	fx.enemy_hit(Vector2(300, 380), 1.0, 416.0, colors, 5, ImpactFx.Kind.NORMAL, false)
+	check(fx.bits.all(func(bit: Dictionary) -> bool: return bit.color in ImpactFx.RED_BLOOD), "red blood style overrides material")
+	GameFeel.blood_style = GameFeel.BloodStyle.MATERIAL
+	fx.bits.clear()
+	GameFeel.particles = GameFeel.Particles.OFF
+	GameFeel.damage_numbers = false
+	fx.numbers.clear()
+	fx.enemy_hit(Vector2(300, 380), 1.0, 416.0, colors, 5, ImpactFx.Kind.NORMAL, false)
+	check(fx.bits.is_empty() and fx.numbers.is_empty(), "bits and numbers can be switched off")
+	GameFeel.particles = GameFeel.Particles.FULL
+	GameFeel.damage_numbers = true
+	await frames(10)
 
 
 func test_mushroom_interrupt() -> void:

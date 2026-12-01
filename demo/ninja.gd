@@ -5,6 +5,10 @@ extends CharacterBody2D
 
 ## A hit landed hard enough to shake the camera, in pixels.
 signal impact(shake: float)
+## A basic attack or skill hit an enemy. `point` is the contact point in world space.
+signal struck(point: Vector2, dir: float, enemy: Enemy, damage: int, finisher: bool, skill: bool)
+## The ninja lost health.
+signal hurt(point: Vector2, dir: float, damage: int)
 
 enum Action { NONE, ATTACK, CAST, DASH, HURT }
 
@@ -40,6 +44,8 @@ const KILL_HITSTOP := 1.75
 const KILL_SHAKE := 2.0
 const SKILL_HITSTOP := 0.03
 
+enum Strike { BASIC, SKILL, PROJECTILE }
+
 const SKILLS: Array[SkillData] = [
 	preload("res://skills/data/wind_dash.tres"),
 	preload("res://skills/data/whirl_slash.tres"),
@@ -67,8 +73,16 @@ var attack_box: Hitbox
 var skill_box: Hitbox
 ## Profile of the weapon being worn.
 var weapon_profile: WeaponProfile = UNARMED
-## Profile captured when the current basic attack started, so a swap never changes a swing midway.
-var swing: WeaponProfile = UNARMED
+## Step and profile captured when the current basic attack started, so a swap never changes a swing midway.
+var swing: ComboStep = UNARMED.step(0)
+var swing_profile: WeaponProfile = UNARMED
+## Index of the current (or last) step in the combo chain.
+var combo_index := 0
+## Step that the next press continues with while combo_timer > 0.
+var combo_next := 0
+var combo_timer := 0.0
+## Attack pressed during the live part of a swing; fires the next step when it ends.
+var combo_queued := false
 
 var facing := 1.0
 var action := Action.NONE
@@ -122,16 +136,16 @@ func _ready() -> void:
 	hurtbox.hit_received.connect(_on_hit)
 	add_child(hurtbox)
 
-	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, UNARMED.hitbox_size)
-	attack_box.knockback = UNARMED.knockback
+	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, swing.hitbox_size)
+	attack_box.knockback = swing.knockback
 	attack_box.source = self
-	attack_box.hit_landed.connect(_on_strike.bind(true))
+	attack_box.hit_landed.connect(_on_strike.bind(attack_box, Strike.BASIC))
 	add_child(attack_box)
 
 	skill_box = Hitbox.new(Layers.ENEMY_HURTBOX)
 	skill_box.knockback = Vector2(220, -140)
 	skill_box.source = self
-	skill_box.hit_landed.connect(_on_strike.bind(false))
+	skill_box.hit_landed.connect(_on_strike.bind(skill_box, Strike.SKILL))
 	add_child(skill_box)
 
 	equipment.changed.connect(_on_equipment_changed)
@@ -156,6 +170,7 @@ func _physics_process(delta: float) -> void:
 	coyote = COYOTE_TIME if on_floor else maxf(0.0, coyote - delta)
 	jump_buffer = maxf(0.0, jump_buffer - delta)
 	attack_buffer = maxf(0.0, attack_buffer - delta)
+	combo_timer = maxf(0.0, combo_timer - delta)
 	_buffer_inputs()
 
 	if action != Action.NONE:
@@ -211,6 +226,7 @@ func _update_stance(on_floor: bool) -> void:
 	blocking = want_block
 	if blocking:
 		block_held += get_physics_process_delta_time()
+		_break_combo()
 
 
 func _set_crouching(value: bool) -> void:
@@ -263,6 +279,8 @@ func _update_jump() -> void:
 # --- Actions ----------------------------------------------------------------
 
 func _begin(next: Action, length: float) -> void:
+	if next != Action.ATTACK:
+		_break_combo()
 	action = next
 	action_time = 0.0
 	action_length = length
@@ -272,6 +290,8 @@ func _begin(next: Action, length: float) -> void:
 
 
 func _end_action() -> void:
+	if action == Action.ATTACK:
+		_finish_swing()
 	action = Action.NONE
 	action_time = 0.0
 	current_skill = null
@@ -285,32 +305,78 @@ func _buffer_inputs() -> void:
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer = JUMP_BUFFER
 	if Input.is_action_just_pressed("attack"):
+		if action != Action.ATTACK:
+			attack_buffer = ATTACK_BUFFER
+		elif action_time >= swing.active_from:
+			# Presses before the swing goes live are ignored, so mashing does not chain by itself.
+			combo_queued = true
+
+
+# --- Combo chain --------------------------------------------------------------
+
+## Opens the window for the next step; a queued press fires it right away.
+func _finish_swing() -> void:
+	combo_next = combo_index + 1
+	if combo_next >= swing_profile.steps.size():
+		combo_next = 0
+	combo_timer = swing_profile.combo_window if combo_next > 0 else 0.0
+	if combo_queued and combo_next > 0:
 		attack_buffer = ATTACK_BUFFER
+	combo_queued = false
 
 
-## Freezes this character and the enemy struck, longer on a kill.
-func _on_strike(hurtbox: Hurtbox, basic: bool) -> void:
+func _break_combo() -> void:
+	combo_timer = 0.0
+	combo_next = 0
+	combo_queued = false
+
+
+func is_finisher() -> bool:
+	return swing_profile.steps.size() > 1 and combo_index == swing_profile.steps.size() - 1
+
+
+## Freezes this character and the enemy struck (longer on a kill), then reports the hit for effects.
+func _on_strike(hurtbox: Hurtbox, source: Hitbox, kind: Strike) -> void:
 	var enemy := hurtbox.get_parent() as Enemy
 	if enemy == null:
 		return
-	var stop := swing.hitstop if basic else SKILL_HITSTOP
-	var shake := swing.shake if basic else 0.0
+	var stop := swing.hitstop if kind == Strike.BASIC else SKILL_HITSTOP
+	var shake := swing.shake if kind == Strike.BASIC else 0.0
 	if enemy.health.is_dead():
 		stop *= KILL_HITSTOP
 		shake = maxf(shake, KILL_SHAKE)
 	if GameFeel.hitstop:
-		hitstop = maxf(hitstop, stop)
+		# A star landing far away should not freeze the thrower.
+		if kind != Strike.PROJECTILE:
+			hitstop = maxf(hitstop, stop)
 		enemy.hitstop = maxf(enemy.hitstop, stop)
 	if shake > 0.0:
 		impact.emit(shake)
+	var dir := action_dir
+	if source is Shuriken:
+		dir = signf((source as Shuriken).velocity.x)
+	struck.emit(contact_point(source, hurtbox), dir, enemy, source.damage, kind == Strike.BASIC and is_finisher(), kind != Strike.BASIC)
+
+
+## Centre of the overlap between two boxes, or the target's centre when they barely touch.
+static func contact_point(source: Hitbox, target: Hurtbox) -> Vector2:
+	var a := Rect2(source.global_position + source.collider.position - source.shape.size / 2.0, source.shape.size)
+	var b := Rect2(target.global_position + target.collider.position - target.shape.size / 2.0, target.shape.size)
+	var overlap := a.intersection(b)
+	return overlap.get_center() if overlap.has_area() else b.get_center()
 
 
 func _start_attack() -> void:
-	swing = weapon_profile
+	swing_profile = weapon_profile
+	combo_index = combo_next if combo_timer > 0.0 else 0
+	combo_timer = 0.0
+	combo_queued = false
+	swing = swing_profile.step(combo_index)
 	_begin(Action.ATTACK, swing.attack_time)
 	var size := swing.hitbox_size_low if crouching else swing.hitbox_size
-	attack_box.set_box(size, Vector2(facing * swing.reach, -size.y / 2.0))
+	attack_box.set_box(size, Vector2(facing * swing.reach, -size.y / 2.0 - swing.lift))
 	attack_box.knockback = swing.knockback
+	attack_box.damage = roundi(stats.attack * swing.damage_mult)
 
 
 ## Tries to use the skill in `slot`. Returns true when it fired.
@@ -348,6 +414,7 @@ func _perform_skill(skill: SkillData, data: SkillLevel) -> void:
 				var angle := (index - (data.count - 1) / 2.0) * STAR_SPREAD
 				var star := Shuriken.new(Layers.ENEMY_HURTBOX, data.power, facing, skill_damage(data), angle, data.pierce)
 				star.source = self
+				star.hit_landed.connect(_on_strike.bind(star, Strike.PROJECTILE))
 				star.position = position + Vector2(facing * 16.0, -24.0 if not crouching else -12.0)
 				get_parent().add_child(star)
 		SkillData.Kind.HEAL:
@@ -419,7 +486,9 @@ func _on_hit(source: Hitbox) -> void:
 			attacker.on_blocked(perfect)
 		return
 
-	health.damage(CharacterStats.mitigate(source.damage, stats.armor))
+	var dealt := health.damage(CharacterStats.mitigate(source.damage, stats.armor))
+	if dealt > 0:
+		hurt.emit(global_position + Vector2(0, -20), push, dealt)
 	invuln = HURT_INVULN
 	blocking = false
 	_begin(Action.HURT, HURT_STUN)
@@ -437,6 +506,9 @@ func respawn(spot: Vector2) -> void:
 	invuln = 0.0
 	coyote = 0.0
 	jump_buffer = 0.0
+	attack_buffer = 0.0
+	hitstop = 0.0
+	_break_combo()
 	health.refill()
 	caster.reset()
 	reset_physics_interpolation()
@@ -458,8 +530,11 @@ func _draw() -> void:
 			if index <= 2:
 				draw_line(trail_position + Vector2(0, 2), trail_position + Vector2(-action_dir * 17, 2), Color("#e1f7d3"), 1)
 
+	var lunge := Vector2.ZERO
+	if action == Action.ATTACK and swing.is_active(action_time):
+		lunge.x = action_dir * swing.lunge
 	ActorArt.ninja(self, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
-		visual_pose(), stride, equipment, crouching)
+		visual_pose(), stride, equipment, crouching, 2.0, lunge)
 
 	if blocking or block_flash > 0.0 or parry_flash > 0.0:
 		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y
@@ -474,8 +549,8 @@ func _draw() -> void:
 	if action == Action.ATTACK and swing.is_active(action_time):
 		var center_y := -15.0 if crouching else -29.0
 		var radius := swing.sweep_radius_low if crouching else swing.sweep_radius
-		draw_set_transform(Vector2(0, center_y), 0.0, Vector2(action_dir, 1))
-		SlashFx.draw(self, swing.sweep_shape, radius, swing.sweep_color, swing.sweep_edge_color)
+		draw_set_transform(Vector2(0, center_y - swing.lift), deg_to_rad(swing.sweep_angle) * action_dir, Vector2(action_dir, 1))
+		SlashFx.draw(self, swing.sweep_shape, radius, swing_profile.sweep_color, swing_profile.sweep_edge_color)
 		draw_set_transform(Vector2.ZERO)
 	elif action == Action.CAST and current_skill != null:
 		var progress := action_time / maxf(action_length, 0.01)
