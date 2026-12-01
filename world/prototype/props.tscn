@@ -1,0 +1,158 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Texture2D" path="res://art/concepts/environments/bo-mau-dao-cu.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="CheckpointLantern"]
+atlas = ExtResource("1")
+region = Rect2(94, 55, 248, 411)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="TravelGate"]
+atlas = ExtResource("1")
+region = Rect2(467, 26, 399, 440)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Ladder"]
+atlas = ExtResource("1")
+region = Rect2(1030, 64, 163, 402)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="ClimbableTree"]
+atlas = ExtResource("1")
+region = Rect2(1352, 26, 404, 440)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="MossLedge"]
+atlas = ExtResource("1")
+region = Rect2(26, 562, 395, 272)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="IceLedge"]
+atlas = ExtResource("1")
+region = Rect2(467, 564, 395, 267)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="SandstoneLedge"]
+atlas = ExtResource("1")
+region = Rect2(909, 566, 398, 267)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="DartTrap"]
+atlas = ExtResource("1")
+region = Rect2(1348, 563, 409, 269)
+filter_clip = true
+
+[node name="EnvironmentProps" type="Node2D"]
+texture_filter = 1
+
+[node name="CheckpointLantern" type="Sprite2D" parent="."]
+position = Vector2(120, 213)
+scale = Vector2(0.35, 0.35)
+centered = false
+texture = SubResource("CheckpointLantern")
+offset = Vector2(-124, -411)
+
+[node name="CheckpointLanternLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 220.0
+offset_right = 224.0
+text = "Đèn checkpoint"
+horizontal_alignment = 1
+
+[node name="TravelGate" type="Sprite2D" parent="."]
+position = Vector2(360, 213)
+scale = Vector2(0.35, 0.35)
+centered = false
+texture = SubResource("TravelGate")
+offset = Vector2(-199.5, -440)
+
+[node name="TravelGateLabel" type="Label" parent="."]
+offset_left = 256.0
+offset_top = 220.0
+offset_right = 464.0
+text = "Cổng dịch chuyển"
+horizontal_alignment = 1
+
+[node name="Ladder" type="Sprite2D" parent="."]
+position = Vector2(600, 213)
+scale = Vector2(0.35, 0.35)
+centered = false
+texture = SubResource("Ladder")
+offset = Vector2(-81.5, -402)
+
+[node name="LadderLabel" type="Label" parent="."]
+offset_left = 496.0
+offset_top = 220.0
+offset_right = 704.0
+text = "Thang gỗ"
+horizontal_alignment = 1
+
+[node name="ClimbableTree" type="Sprite2D" parent="."]
+position = Vector2(840, 213)
+scale = Vector2(0.35, 0.35)
+centered = false
+texture = SubResource("ClimbableTree")
+offset = Vector2(-202, -440)
+
+[node name="ClimbableTreeLabel" type="Label" parent="."]
+offset_left = 736.0
+offset_top = 220.0
+offset_right = 944.0
+text = "Cây leo"
+horizontal_alignment = 1
+
+[node name="MossLedge" type="Sprite2D" parent="."]
+position = Vector2(120, 455)
+scale = Vector2(0.38, 0.38)
+centered = false
+texture = SubResource("MossLedge")
+offset = Vector2(-197.5, -272)
+
+[node name="MossLedgeLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 462.0
+offset_right = 224.0
+text = "Bậc đá rêu"
+horizontal_alignment = 1
+
+[node name="IceLedge" type="Sprite2D" parent="."]
+position = Vector2(360, 455)
+scale = Vector2(0.38, 0.38)
+centered = false
+texture = SubResource("IceLedge")
+offset = Vector2(-197.5, -267)
+
+[node name="IceLedgeLabel" type="Label" parent="."]
+offset_left = 256.0
+offset_top = 462.0
+offset_right = 464.0
+text = "Bậc băng tuyết"
+horizontal_alignment = 1
+
+[node name="SandstoneLedge" type="Sprite2D" parent="."]
+position = Vector2(600, 455)
+scale = Vector2(0.38, 0.38)
+centered = false
+texture = SubResource("SandstoneLedge")
+offset = Vector2(-199, -267)
+
+[node name="SandstoneLedgeLabel" type="Label" parent="."]
+offset_left = 496.0
+offset_top = 462.0
+offset_right = 704.0
+text = "Bậc sa thạch"
+horizontal_alignment = 1
+
+[node name="DartTrap" type="Sprite2D" parent="."]
+position = Vector2(840, 455)
+scale = Vector2(0.38, 0.38)
+centered = false
+texture = SubResource("DartTrap")
+offset = Vector2(-204.5, -269)
+
+[node name="DartTrapLabel" type="Label" parent="."]
+offset_left = 736.0
+offset_top = 462.0
+offset_right = 944.0
+text = "Hốc phi tiêu"
+horizontal_alignment = 1

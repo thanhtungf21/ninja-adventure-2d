@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thiết kế bản đồ Ninja Adventure 2D"
+  short_description: "Thiết kế vùng, bản đồ và lối đi trong Godot"
+  default_prompt: "Dùng $ninja-map-design để dựng vùng mới cho Ninja Adventure 2D, nối lối đi và kiểm tra bản đồ tương tác."

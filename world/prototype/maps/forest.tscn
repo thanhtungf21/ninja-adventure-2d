@@ -1,0 +1,55 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="Forest" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Rừng Bờ Suối"
+biome = &"forest"
+terrain = Array[Rect2]([Rect2(-40, 430, 484, 125), Rect2(684, 430, 316, 125), Rect2(483, 470, 40, 18), Rect2(553, 459, 38, 18), Rect2(627, 469, 36, 18), Rect2(218, 307, 148, 22)])
+
+[node name="Village" type="Node2D" parent="."]
+position = Vector2(56, 430)
+script = ExtResource("2")
+kind = 2
+target = &"village"
+caption = "Làng Đồi Gió"
+
+[node name="Tree" type="Node2D" parent="."]
+position = Vector2(192, 430)
+script = ExtResource("2")
+kind = 4
+height = 128.0
+
+[node name="Cache" type="Node2D" parent="."]
+position = Vector2(306, 307)
+script = ExtResource("2")
+kind = 8
+
+[node name="Wind" type="Node2D" parent="."]
+position = Vector2(330, 430)
+script = ExtResource("2")
+kind = 6
+target = &"dash"
+caption = "Học Lướt Gió"
+
+[node name="Lantern" type="Node2D" parent="."]
+position = Vector2(398, 430)
+script = ExtResource("2")
+kind = 0
+
+[node name="Temple" type="Node2D" parent="."]
+position = Vector2(758, 430)
+script = ExtResource("2")
+kind = 2
+target = &"temple"
+caption = "Đền Trăng"
+
+[node name="Cave" type="Node2D" parent="."]
+position = Vector2(898, 430)
+script = ExtResource("2")
+kind = 2
+target = &"cave"
+caption = "Hang Rễ Cổ"

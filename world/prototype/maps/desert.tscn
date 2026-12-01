@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="Desert" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Sa Mạc Đá Đỏ"
+biome = &"desert"
+terrain = Array[Rect2]([Rect2(-40, 448, 1040, 112), Rect2(232, 376, 133, 18), Rect2(440, 316, 135, 18), Rect2(692, 342, 174, 22)])
+weather_zone = Rect2(270, 420, 430, 28)
+
+[node name="Snow" type="Node2D" parent="."]
+position = Vector2(67, 448)
+script = ExtResource("2")
+kind = 2
+target = &"snow"
+caption = "Đèo Tuyết"
+
+[node name="Lantern" type="Node2D" parent="."]
+position = Vector2(178, 448)
+script = ExtResource("2")
+kind = 0
+
+[node name="Cache" type="Node2D" parent="."]
+position = Vector2(806, 342)
+script = ExtResource("2")
+kind = 8

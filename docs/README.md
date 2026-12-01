@@ -10,7 +10,7 @@ Tài liệu chia theo **loại**, để biết sửa ở đâu khi mở rộng.
 | [plans/](plans/) | Lộ trình, bước, trạng thái, quyết định đang chờ | Mỗi khi xong một bước |
 | [reviews/](reviews/) | Rà soát một phần đã làm, kết quả kiểm thử | Sau mỗi đợt rà soát |
 | [research/](research/) | Nghiên cứu, tham chiếu bên ngoài | Khi có nguồn mới |
-| [skills/](skills/) | Skill cho agent (quy trình đồ họa) | Khi quy trình đổi |
+| [skills/](skills/) | Skill cho agent về đồ họa và thiết kế bản đồ | Khi quy trình đổi |
 
 ## Mục lục
 
@@ -37,7 +37,7 @@ Tài liệu chia theo **loại**, để biết sửa ở đâu khi mở rộng.
 
 **Nghiên cứu** — [Định hướng đồ họa](research/art-direction-research.md)
 
-**Skill** — [ninja-art-production](skills/ninja-art-production/SKILL.md)
+**Skill** — [Đồ họa Ninja Adventure 2D](skills/ninja-art-production/SKILL.md) · [Thiết kế bản đồ Ninja Adventure 2D](skills/ninja-map-design/SKILL.md)
 
 ## Quy ước
 

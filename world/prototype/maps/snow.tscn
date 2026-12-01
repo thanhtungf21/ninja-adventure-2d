@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/prototype/map_section.gd" id="1"]
+[ext_resource type="Script" path="res://world/prototype/map_marker.gd" id="2"]
+
+[node name="Snow" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+title = "Đèo Tuyết"
+biome = &"snow"
+terrain = Array[Rect2]([Rect2(-40, 450, 345, 110), Rect2(358, 422, 174, 138), Rect2(568, 372, 182, 188), Rect2(793, 328, 207, 232)])
+ice = Array[Rect2]([Rect2(135, 450, 103, 5), Rect2(389, 422, 109, 5), Rect2(613, 372, 92, 5)])
+
+[node name="Cave" type="Node2D" parent="."]
+position = Vector2(66, 450)
+script = ExtResource("2")
+kind = 2
+target = &"cave"
+caption = "Hang Rễ Cổ"
+
+[node name="Lantern" type="Node2D" parent="."]
+position = Vector2(267, 450)
+script = ExtResource("2")
+kind = 0
+
+[node name="Cache" type="Node2D" parent="."]
+position = Vector2(729, 372)
+script = ExtResource("2")
+kind = 8
+
+[node name="Desert" type="Node2D" parent="."]
+position = Vector2(895, 328)
+script = ExtResource("2")
+kind = 2
+target = &"desert"
+caption = "Sa Mạc Đá Đỏ"
