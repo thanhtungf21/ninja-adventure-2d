@@ -31,6 +31,7 @@ const START_X := 110.0
 const GAP_START := 850.0
 ## Gap is 260px: a plain jump at the speed cap (+15%) with coyote time still falls short.
 const GAP_END := 1110.0
+const WATER := Rect2(GAP_START, GROUND_Y + ForestArt.WATER_OFFSET, GAP_END - GAP_START, 74.0)
 const EXIT_X := 1375.0
 const WORLD_WIDTH := 1540
 const VIEW_SIZE := Vector2(960, 540)
@@ -54,6 +55,7 @@ var hud: Hud
 var menu: GameMenu
 var camera: Camera2D
 var impact_fx: ImpactFx
+var river_surface := Node2D.new()
 var shake := 0.0
 var shake_time := 0.0
 var shake_rng := RandomNumberGenerator.new()
@@ -63,6 +65,7 @@ var quest_beetle: Beetle
 var guard_beetle: Beetle
 var rng := RandomNumberGenerator.new()
 var elapsed := 0.0
+var crossing_with_dash := false
 ## True while a save is being applied, so loading does not write the file back.
 var loading := false
 var save_queued := false
@@ -77,23 +80,18 @@ func _ready() -> void:
 	ground_art.draw.connect(draw_ground.bind(ground_art))
 	add_child(ground_art)
 	for piece in TERRAIN:
-		var body := StaticBody2D.new()
-		body.collision_layer = Layers.WORLD
-		body.collision_mask = 0
-		var collider := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = piece.size
-		collider.shape = shape
-		body.position = piece.get_center()
-		body.add_child(collider)
-		add_child(body)
+		add_solid(piece)
 
 	area_map = AreaMap.new("Rừng Bờ Suối", Vector2(WORLD_WIDTH, 540), TERRAIN)
 	area_map.view = Rect2(0, 250, WORLD_WIDTH, 290)
 
 	ninja = Ninja.new()
 	ninja.position = Vector2(START_X, GROUND_Y)
+	ninja.traversal.water = WATER
+	ninja.traversal.bank_top = GROUND_Y
 	add_child(ninja)
+	river_surface.draw.connect(draw_river_surface.bind(river_surface))
+	add_child(river_surface)
 	ninja.progression.leveled_up.connect(func(level: int) -> void:
 		hud.toast("Lên cấp %d! +1 điểm kỹ năng (Tab để nâng)" % level))
 
@@ -130,6 +128,26 @@ func _ready() -> void:
 	for source in [ninja.inventory.changed, ninja.equipment.changed, ninja.progression.changed, ninja.caster.levels_changed]:
 		source.connect(queue_save)
 	update_hud()
+
+
+func add_solid(area: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = Layers.WORLD
+	body.collision_mask = 0
+	var collider := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = area.size
+	collider.shape = shape
+	body.position = area.get_center()
+	body.add_child(collider)
+	add_child(body)
+
+
+func enable_traversal() -> void:
+	if ninja.traversal.enabled:
+		return
+	ninja.traversal.enabled = true
+	add_solid(Rect2(WATER.position.x, WATER.end.y, WATER.size.x, 34.0))
 
 
 func spawn_enemy(enemy: Enemy) -> Enemy:
@@ -234,13 +252,31 @@ func _physics_process(delta: float) -> void:
 		ninja.position.x = clampf(ninja.position.x, 15.0, WORLD_WIDTH - 16.0)
 		if area_map.discover_around(ninja.position):
 			queue_save()
+		if not ninja.traversal.enabled:
+			update_traversal_unlock()
 		if ninja.has_skill(DASH_ID) and ninja.position.x >= EXIT_X and ninja.is_on_floor():
 			ninja.finished = true
 			ninja.velocity = Vector2.ZERO
 
 	update_camera()
 	update_hud()
+	river_surface.queue_redraw()
 	queue_redraw()
+
+
+func update_traversal_unlock() -> void:
+	var x := ninja.position.x
+	if ninja.is_dashing() and ninja.action_dir > 0.0 and x > GAP_START and x < GAP_END:
+		crossing_with_dash = true
+	if not ninja.is_on_floor() or not crossing_with_dash:
+		return
+	crossing_with_dash = false
+	if x < GAP_END:
+		return
+	enable_traversal()
+	hud.toast("Đã học Nhảy Đúp · Bấm Nhảy lần nữa trên không")
+	hud.toast("Đã học chạy trên nước, bơi và chạy lên vách")
+	queue_save()
 
 
 func restart_level() -> void:
@@ -252,6 +288,7 @@ func restart_level() -> void:
 
 ## Respawn at the checkpoint. Bag, equipment, levels and items on the ground are kept.
 func reset_ninja() -> void:
+	crossing_with_dash = false
 	var has_dash := ninja.has_skill(DASH_ID)
 	var checkpoint_x := CHECKPOINT_X if has_dash else START_X
 	ninja.respawn(Vector2(checkpoint_x, GROUND_Y - 3.0))
@@ -296,6 +333,7 @@ func save_progress() -> void:
 		"pickups": drops,
 		"bonus_given": bonus,
 		"quest_beetle_down": quest_beetle.is_defeated(),
+		"traversal_unlocked": ninja.traversal.enabled,
 	})
 	if not saved and not save_failed:
 		hud.toast("Không lưu được tiến trình")
@@ -313,6 +351,8 @@ func load_progress() -> void:
 	ninja.equipment.load_save(_as_dict(data.get("equipment")))
 	ninja.progression.load_save(_as_dict(data.get("progression")))
 	ninja.caster.load_save(_as_dict(data.get("skills")))
+	if bool(data.get("traversal_unlocked", false)) and ninja.has_skill(DASH_ID):
+		enable_traversal()
 	area_map.load_save(str(data.get("map", "")))
 	var bonus := _as_array(data.get("bonus_given"))
 	for index in range(mini(bonus.size(), enemies.size())):
@@ -345,8 +385,17 @@ func update_hud() -> void:
 		objective = "Tiến lại gần Mảnh Vỏ Cây để nhặt"
 	if ninja.has_skill(DASH_ID):
 		objective = "Nhảy rồi dùng Lướt Gió để vượt vực"
-		if ninja.position.x > GAP_END:
-			objective = "Đi tới cổng rừng"
+		if ninja.traversal.enabled:
+			if ninja.position.x >= GAP_END + 48.0:
+				objective = "Đi tới cổng rừng"
+			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM:
+				objective = "Bơi · Nhảy gần bờ để lên · Giữ Lên + hướng để leo" if hud.touch_mode else "Bơi · W/S nổi và lặn · Space gần bờ để lên · W + hướng để leo"
+			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN:
+				objective = "Giữ hướng và Lên để qua gờ · Nhảy để bật khỏi vách" if hud.touch_mode else "Giữ W và hướng để qua gờ · Space để bật khỏi vách"
+			elif ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN:
+				objective = "Chạy trên mặt nước · Giữ hướng để sang bờ"
+			else:
+				objective = "Lấy đà để chạy qua suối · Bấm Nhảy hai lần để nhảy đúp"
 	hud.refresh(objective, ninja.finished)
 
 
@@ -441,6 +490,20 @@ func _draw() -> void:
 	var shard := shard_pickup()
 	if shard != null and absf(ninja.position.x - shard.position.x) < 100.0:
 		draw_world_hint(shard.position + Vector2(0, -35), "Đến gần để nhặt")
+
+
+func draw_river_surface(canvas: Node2D) -> void:
+	if not ninja.traversal.enabled:
+		return
+	canvas.draw_rect(WATER, Color(0.13, 0.42, 0.50, 0.23))
+	canvas.draw_line(WATER.position, Vector2(WATER.end.x, WATER.position.y), Color("#9ac9b9"), 2.0)
+	for x in [GAP_START, GAP_END]:
+		for y in range(int(GROUND_Y) + 19, int(WATER.position.y), 17):
+			var at := Vector2(x, y)
+			canvas.draw_polyline(PackedVector2Array([at + Vector2(-4, 3), at + Vector2(0, -2), at + Vector2(4, 3)]), ForestArt.FOAM, 2.0)
+	var mode := ninja.traversal.mode
+	if mode == Ninja.RiverTraversal.Mode.WATER_RUN or mode == Ninja.RiverTraversal.Mode.SWIM:
+		ForestArt.wake(canvas, ninja.position, WATER.position.y, ninja.facing, mode == Ninja.RiverTraversal.Mode.SWIM, elapsed)
 
 
 func draw_ground(canvas: CanvasItem) -> void:

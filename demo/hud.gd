@@ -20,6 +20,7 @@ var touch_mode := false
 var toasts: Array[Dictionary] = []
 var skill_buttons: Array[Button] = []
 var touch_buttons: Array[TouchScreenButton] = []
+var climb_button: TouchScreenButton
 var bag_button: Button
 var map_button: Button
 var replay_button: Button
@@ -46,6 +47,8 @@ func bind(target: Ninja, menu: GameMenu) -> void:
 	if touch_mode:
 		for slot in range(TOUCH_ACTIONS.size()):
 			add_touch(touch_rect(slot), TOUCH_ACTIONS[slot])
+		climb_button = add_touch(climb_rect(), &"menu_up")
+		climb_button.hide()
 
 
 func add_hotspot(rect: Rect2, label: String, callback: Callable) -> Button:
@@ -66,7 +69,7 @@ func add_hotspot(rect: Rect2, label: String, callback: Callable) -> Button:
 	return button
 
 
-func add_touch(rect: Rect2, action: StringName) -> void:
+func add_touch(rect: Rect2, action: StringName) -> TouchScreenButton:
 	var button := TouchScreenButton.new()
 	button.position = rect.get_center()
 	var hit_area := RectangleShape2D.new()
@@ -75,6 +78,7 @@ func add_touch(rect: Rect2, action: StringName) -> void:
 	button.action = action
 	touch_buttons.append(button)
 	add_child(button)
+	return button
 
 
 func try_skill(slot: int) -> void:
@@ -106,6 +110,8 @@ func refresh(new_objective: String, finished: bool) -> void:
 			button.visible = not complete
 		for button in touch_buttons:
 			button.visible = not complete
+	if climb_button != null:
+		climb_button.visible = ninja.traversal.enabled and not complete
 	queue_redraw()
 
 
@@ -206,6 +212,10 @@ func touch_rect(slot: int) -> Rect2:
 	return Rect2(x, 459, 64, 64)
 
 
+func climb_rect() -> Rect2:
+	return Rect2(222, 459, 64, 64)
+
+
 func draw_skill_bar(font: Font) -> void:
 	for slot in range(SkillCaster.SLOT_COUNT):
 		draw_slot(font, skill_rect(slot), slot)
@@ -217,7 +227,14 @@ func draw_skill_bar(font: Font) -> void:
 			if slot < 2:
 				Palette.icon(self, &"left" if slot == 0 else &"right", rect.grow(-14), Palette.WHITE)
 			else:
-				draw_string(font, rect.position + Vector2(0, 38), TOUCH_LABELS[slot], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Palette.WHITE)
+				var label: String = TOUCH_LABELS[slot]
+				if slot == 2 and ninja.traversal.mode != Ninja.RiverTraversal.Mode.DRY:
+					label = "Lặn"
+				draw_string(font, rect.position + Vector2(0, 38), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Palette.WHITE)
+		if climb_button != null and climb_button.visible:
+			var rect := climb_rect()
+			widget(rect, Input.is_action_pressed("menu_up"))
+			draw_string(font, rect.position + Vector2(0, 38), "Lên", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Palette.WHITE)
 	elif ninja.position.x < 161.0 and not ninja.finished:
 		var hint := Rect2(21, 503, 277, 21)
 		widget(hint)

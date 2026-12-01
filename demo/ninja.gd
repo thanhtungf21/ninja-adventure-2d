@@ -17,6 +17,9 @@ const CROUCH_FACTOR := 0.37
 const CAST_SPEED_FACTOR := 0.4
 const ACCEL := 1800.0
 const JUMP_SPEED := 420.0
+const DOUBLE_JUMP_SPEED := 380.0
+const DOUBLE_JUMP_ID := &"double_jump"
+const RiverTraversal := preload("res://player/river_traversal.gd")
 const JUMP_CUT := 0.5
 const GRAVITY := 1180.0
 const MAX_FALL := 900.0
@@ -106,6 +109,9 @@ var attack_buffer := 0.0
 var hitstop := 0.0
 var finished := false
 var stride := 0.0
+var traversal := RiverTraversal.new()
+var air_jump_used := false
+var jump_cut_armed := false
 
 
 func _ready() -> void:
@@ -169,8 +175,10 @@ func _physics_process(delta: float) -> void:
 	caster.tick(delta)
 
 	var direction := Input.get_axis("move_left", "move_right")
-	var on_floor := is_on_floor()
+	var on_floor := is_on_floor() and traversal.mode == RiverTraversal.Mode.DRY
 	coyote = COYOTE_TIME if on_floor else maxf(0.0, coyote - delta)
+	if on_floor:
+		air_jump_used = false
 	jump_buffer = maxf(0.0, jump_buffer - delta)
 	attack_buffer = maxf(0.0, attack_buffer - delta)
 	combo_timer = maxf(0.0, combo_timer - delta)
@@ -183,7 +191,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_stance(on_floor)
 
-	if action == Action.NONE and not blocking and direction != 0.0:
+	if action == Action.NONE and not blocking and direction != 0.0 and traversal.launch_lock <= 0.0:
 		facing = signf(direction)
 
 	if _can_act():
@@ -195,33 +203,51 @@ func _physics_process(delta: float) -> void:
 				cast_slot(slot)
 				break
 
+	var vertical := Input.get_axis("menu_up", "crouch")
 	var rooted_swing := action == Action.ATTACK and swing.lock_move
-	if not rooted_swing:
-		_update_jump()
-	if not is_on_floor():
-		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL)
+	var was_dashing := action == Action.DASH
+	var traversing := false
+	if action == Action.NONE and not blocking:
+		traversing = traversal.step(self, direction, vertical, jump_buffer > 0.0, stats.move_speed, delta)
+	if traversing:
+		jump_buffer = 0.0
+		coyote = 0.0
+		air_jump_used = true
+		jump_cut_armed = false
+		if traversal.mode == RiverTraversal.Mode.WALL_RUN:
+			facing = traversal.direction
+		elif traversal.launch_lock > 0.0:
+			facing = signf(velocity.x)
+	else:
+		if not rooted_swing:
+			_update_jump()
+		if not on_floor:
+			velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL)
 
-	match action:
-		Action.DASH:
-			velocity = Vector2(action_dir * current_level.power, 0.0)
-		Action.HURT:
-			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
-		_:
-			velocity.x = 0.0 if rooted_swing else move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
+		match action:
+			Action.DASH:
+				velocity = Vector2(action_dir * current_level.power, 0.0)
+			Action.HURT:
+				velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			_:
+				if traversal.launch_lock <= 0.0:
+					velocity.x = 0.0 if rooted_swing else move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
 
 	move_and_slide()
+	if action == Action.NONE:
+		traversal.after_move(self, direction, vertical, was_dashing, stats.move_speed)
 	if action == Action.DASH and is_on_wall():
 		_end_action()
 
 	_update_hitboxes()
-	stride += absf(velocity.x) * delta * 0.06
+	stride += (absf(velocity.y) if traversal.mode == RiverTraversal.Mode.WALL_RUN else absf(velocity.x)) * delta * 0.06
 	queue_redraw()
 
 
 # --- Stance -----------------------------------------------------------------
 
 func _update_stance(on_floor: bool) -> void:
-	var free := action == Action.NONE or action == Action.ATTACK
+	var free := traversal.mode == RiverTraversal.Mode.DRY and (action == Action.NONE or action == Action.ATTACK)
 	var want_crouch := Input.is_action_pressed("crouch") and on_floor and free
 	_set_crouching(want_crouch or (crouching and not _can_stand()))
 
@@ -265,20 +291,29 @@ func _move_speed() -> float:
 
 
 func _can_act() -> bool:
-	return not blocking and (action == Action.NONE or action == Action.ATTACK)
+	return traversal.mode == RiverTraversal.Mode.DRY and traversal.launch_lock <= 0.0 and not blocking \
+		and (action == Action.NONE or action == Action.ATTACK)
 
 
 func _update_jump() -> void:
 	var can_jump := action == Action.NONE or action == Action.ATTACK
-	if jump_buffer > 0.0 and coyote > 0.0 and can_jump and not blocking:
-		if crouching and not _can_stand():
-			return
-		_set_crouching(false)
-		velocity.y = -JUMP_SPEED
-		jump_buffer = 0.0
-		coyote = 0.0
-	if Input.is_action_just_released("jump") and velocity.y < 0.0:
+	if jump_buffer > 0.0 and can_jump and not blocking and traversal.launch_lock <= 0.0:
+		var from_ground := coyote > 0.0
+		if from_ground or (has_skill(DOUBLE_JUMP_ID) and not air_jump_used):
+			if crouching and not _can_stand():
+				return
+			_set_crouching(false)
+			velocity.y = -JUMP_SPEED if from_ground else -DOUBLE_JUMP_SPEED
+			if not from_ground:
+				air_jump_used = true
+			jump_buffer = 0.0
+			coyote = 0.0
+			jump_cut_armed = true
+	if jump_cut_armed and Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= JUMP_CUT
+		jump_cut_armed = false
+	if velocity.y >= 0.0:
+		jump_cut_armed = false
 
 
 # --- Actions ----------------------------------------------------------------
@@ -448,6 +483,8 @@ func is_dashing() -> bool:
 
 
 func has_skill(id: StringName) -> bool:
+	if id == DOUBLE_JUMP_ID:
+		return traversal.enabled
 	return caster.is_unlocked(id)
 
 
@@ -507,6 +544,9 @@ func _on_hit(source: Hitbox) -> void:
 		hurt.emit(global_position + Vector2(0, -20), push, dealt)
 	invuln = HURT_INVULN
 	blocking = false
+	traversal.mode = RiverTraversal.Mode.DRY
+	traversal.launch_lock = 0.0
+	jump_cut_armed = false
 	_begin(Action.HURT, HURT_STUN)
 	velocity = Vector2(push * source.knockback.x, source.knockback.y)
 
@@ -522,6 +562,9 @@ func respawn(spot: Vector2) -> void:
 	invuln = 0.0
 	coyote = 0.0
 	jump_buffer = 0.0
+	air_jump_used = false
+	jump_cut_armed = false
+	traversal.reset()
 	attack_buffer = 0.0
 	hitstop = 0.0
 	_break_combo()
@@ -549,9 +592,14 @@ func _draw() -> void:
 	var lunge := Vector2.ZERO
 	if action == Action.ATTACK and swing.is_active(action_time):
 		lunge.x = action_dir * swing.lunge
+	if traversal.mode == RiverTraversal.Mode.WALL_RUN:
+		lunge.x += traversal.direction * STAND_SIZE.x / 2.0
+	elif traversal.mode == RiverTraversal.Mode.SWIM:
+		lunge.y += 10.0
 	var drawn_weapon := swing_item if action == Action.ATTACK else equipment.get_item(ItemData.Slot.WEAPON)
+	var wall_angle := -traversal.direction * PI / 2.0 if traversal.mode == RiverTraversal.Mode.WALL_RUN else 0.0
 	ActorArt.ninja(self, drawn_weapon, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
-		visual_pose(), stride, equipment, crouching, 2.0, lunge)
+		visual_pose(), stride, equipment, crouching, 2.0, lunge, wall_angle)
 
 	if blocking or block_flash > 0.0 or parry_flash > 0.0:
 		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y
@@ -588,6 +636,10 @@ func _draw() -> void:
 
 
 func visual_pose() -> StringName:
+	if traversal.mode == RiverTraversal.Mode.SWIM:
+		return &"dash"
+	if traversal.mode == RiverTraversal.Mode.WATER_RUN or traversal.mode == RiverTraversal.Mode.WALL_RUN:
+		return &"run"
 	if action == Action.DASH:
 		return &"dash"
 	if action == Action.HURT:

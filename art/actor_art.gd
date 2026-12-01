@@ -47,7 +47,7 @@ const BEETLE_IDLE := Rect2(653, 981, 234, 124)
 const BEETLE_READY := Rect2(965, 996, 249, 108)
 
 
-static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO) -> void:
+static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float, equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO, body_angle := 0.0) -> void:
 	var pose_key := pose
 	var angle := 0.0
 	var offset := Vector2.ZERO
@@ -72,6 +72,7 @@ static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: Strin
 			pose_key = &"slash"
 			factor = 0.306
 
+	angle += body_angle
 	var frame: Array = FRAMES[pose_key]
 	var region: Rect2 = frame[0]
 	var pivot: Vector2 = frame[1]

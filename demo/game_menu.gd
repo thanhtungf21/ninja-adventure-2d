@@ -623,6 +623,10 @@ func draw_skills(font: Font) -> void:
 	var progression := ninja.progression
 	var header := "Cấp %d    Kinh nghiệm %d/%d    Điểm kỹ năng: %d" % [progression.level, progression.xp, progression.xp_to_next(), progression.skill_points]
 	draw_string(font, Vector2(50, 92), header, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.XP)
+	var double_jump := "Nhảy Đúp · Mở sau lần đầu qua suối"
+	if ninja.has_skill(Ninja.DOUBLE_JUMP_ID):
+		double_jump = "Nhảy Đúp · Bấm Nhảy lần nữa trên không"
+	draw_string(font, Vector2(510, 92), double_jump, HORIZONTAL_ALIGNMENT_RIGHT, 400, 14, Palette.MUTED)
 	for slot in range(SkillCaster.SLOT_COUNT):
 		draw_skill_row(font, slot, skill_rect(slot))
 

@@ -3,6 +3,8 @@ extends RefCounted
 
 const REFERENCE := preload("res://art/forest_reference.png")
 const PROPS := preload("res://art/forest_props.png")
+const WATER_OFFSET := 66.0
+const FOAM := Color("#c7e5ca")
 const ROCK := Color("#263842")
 const MOSS := Color("#9eae66")
 
@@ -68,7 +70,7 @@ static func bank(canvas: CanvasItem, at: Vector2, width: float, right: bool) -> 
 
 
 static func water(canvas: CanvasItem, start: float, end: float, ground: float, elapsed: float) -> void:
-	var surface := ground + 66.0
+	var surface := ground + WATER_OFFSET
 	var width := end - start
 	canvas.draw_texture_rect_region(REFERENCE, Rect2(start, surface, width, 158), RIVER_BED)
 	for index in range(14):
@@ -77,6 +79,21 @@ static func water(canvas: CanvasItem, start: float, end: float, ground: float, e
 		var y := surface + 10 + index * 17 % 126
 		var alpha := (0.45 + 0.30 * sin(elapsed * 3 + index))
 		canvas.draw_rect(Rect2(roundf(x), y, length, 1), Color(0.77, 0.87, 0.79, alpha))
+
+
+static func wake(canvas: CanvasItem, feet: Vector2, surface: float, face: float, swimming: bool, elapsed: float) -> void:
+	var depth := maxf(1.0, feet.y - surface - 28.0) if swimming else 0.0
+	var at := Vector2(feet.x, surface + depth)
+	var strength := 0.6 if swimming else 1.0
+	for index in range(4):
+		var back := -face * (8.0 + index * 9.0)
+		var y := 1.0 + (index % 2) * 4.0
+		canvas.draw_line(at + Vector2(back, y), at + Vector2(back - face * 13.0, y), Color(FOAM, strength * (0.86 - 0.17 * index)), 2.0)
+	if not swimming:
+		for index in range(5):
+			var age := fposmod(elapsed * 8.0 + index * 0.21, 1.0)
+			var point := at + Vector2(-face * (5.0 + age * 32.0), -sin(age * PI) * (4.0 + index * 2.0))
+			canvas.draw_rect(Rect2(point.round(), Vector2(2, 2)), Color(FOAM, 1.0 - age))
 
 
 static func boulders(canvas: CanvasItem, foot: Vector2, height: float, tint := Color.WHITE) -> void:

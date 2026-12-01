@@ -56,6 +56,7 @@ func run() -> void:
 	await test_combat_settings()
 	await test_bag_full()
 	await test_speed_cap_and_gap()
+	await test_traversal()
 	await test_save_load()
 	await test_broken_save()
 	await test_exit()
@@ -942,8 +943,87 @@ func test_speed_cap_and_gap() -> void:
 	check(ninja.position.x < world.GAP_END and ninja.has_skill(&"wind_dash"), "falling keeps the skill")
 
 	ninja.equipment.set_item(ItemData.Slot.BOOTS, null)
+	check(not ninja.has_skill(Ninja.DOUBLE_JUMP_ID), "traversal is locked until the first dash crossing")
 	await try_dash_gap()
 	check(ninja.position.x > world.GAP_END and ninja.is_on_floor(), "jump and dash clears the wider gap at base speed")
+
+
+func test_traversal() -> void:
+	var unlocked := ninja.has_skill(Ninja.DOUBLE_JUMP_ID)
+	check(unlocked, "first dash crossing unlocks traversal and the passive double jump")
+	if not unlocked:
+		return
+	freeze_others(null)
+	await settle(Vector2(1175.0, world.GROUND_Y))
+	await tap("jump", 12)
+	check(not ninja.is_on_floor() and not ninja.air_jump_used, "first press jumps from the ground")
+	Input.action_press("jump")
+	await frames(2)
+	check(ninja.air_jump_used and ninja.velocity.y < -300.0, "second press gives an upward boost in midair")
+	Input.action_release("jump")
+	await frames(4)
+	await tap("jump", 0)
+	check(ninja.air_jump_used and ninja.velocity.y > -280.0, "third press does not give another boost")
+	await frames(50)
+	check(ninja.is_on_floor() and not ninja.air_jump_used, "landing restores the air jump")
+
+	await settle(Vector2(world.CHECKPOINT_X, world.GROUND_Y))
+	Input.action_press("move_right")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN, 75),
+		"running off the left bank enters water run")
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x > world.GAP_END, 100),
+		"running on water hops up onto the right bank")
+	Input.action_release("move_right")
+	await settle(Vector2(world.GAP_END + 53.0, world.GROUND_Y))
+	Input.action_press("move_left")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WATER_RUN and ninja.position.x < world.GAP_END - 64.0, 80),
+		"water running also works leftward")
+	Input.action_release("move_left")
+	await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 10)
+	Input.action_press("crouch")
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and absf(ninja.position.y - world.WATER.end.y) < 0.5, 85),
+		"down dives to the bottom without respawning")
+	Input.action_release("crouch")
+	Input.action_press("menu_up")
+	check(await wait_for(func() -> bool: return ninja.position.y < world.WATER.position.y + 35.0, 65), "up returns to the surface")
+	Input.action_press("move_left")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN, 110),
+		"holding up into the marked bank starts a wall run from water")
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x < world.GAP_START, 85),
+		"wall run crests the left bank")
+	Input.action_release("menu_up")
+	Input.action_release("move_left")
+
+	await settle(Vector2(world.GAP_END + 46.0, world.GROUND_Y))
+	Input.action_press("move_left")
+	Input.action_press("crouch")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 110),
+		"entering the stream slowly leads straight to swimming")
+	Input.action_release("crouch")
+	Input.action_release("move_left")
+	Input.action_press("move_right")
+	check(await wait_for(func() -> bool: return ninja.is_on_wall() and ninja.position.y < world.WATER.position.y + 37.0, 90),
+		"swimmer reaches the right wall near the surface")
+	await tap("jump", 0)
+	check(await wait_for(func() -> bool: return ninja.is_on_floor() and ninja.position.x > world.GAP_END, 85),
+		"a short jump press swims out onto the bank")
+	Input.action_release("move_right")
+
+	await settle(Vector2(world.GAP_END + 44.0, world.GROUND_Y))
+	Input.action_press("move_left")
+	Input.action_press("crouch")
+	await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.SWIM, 105)
+	Input.action_release("crouch")
+	Input.action_release("move_left")
+	Input.action_press("move_right")
+	Input.action_press("menu_up")
+	check(await wait_for(func() -> bool: return ninja.traversal.mode == Ninja.RiverTraversal.Mode.WALL_RUN, 90),
+		"the right bank also supports wall running")
+	await tap("jump", 0)
+	check(ninja.traversal.mode == Ninja.RiverTraversal.Mode.DRY and ninja.velocity.x < 0.0 and ninja.velocity.y < 0.0,
+		"space kicks away from the wall")
+	Input.action_release("move_right")
+	Input.action_release("menu_up")
 
 
 func test_save_load() -> void:
@@ -965,6 +1045,7 @@ func test_save_load() -> void:
 	check(ninja.equipment.to_save() == worn and ninja.stats.max_health == CharacterStats.compute(ninja.equipment.worn()).max_health, "equipment and stats survive reload")
 	check(ninja.progression.level == level and ninja.progression.xp == xp and ninja.progression.skill_points == points, "level, xp and points survive reload")
 	check(ninja.caster.to_save() == skills and ninja.has_skill(&"wind_dash"), "skill levels and unlocks survive reload")
+	check(ninja.traversal.enabled and ninja.has_skill(Ninja.DOUBLE_JUMP_ID), "traversal and the passive double jump survive reload")
 	check(is_equal_approx(world.area_map.explored_ratio(), explored), "explored map survives reload")
 	check(world.quest_beetle.is_defeated() and world.pickups().size() == drops, "beaten quest beetle and ground items survive reload")
 	check(is_equal_approx(ninja.position.x, world.CHECKPOINT_X) and ninja.health.current == ninja.health.max_health, "reload starts at checkpoint with full health")
