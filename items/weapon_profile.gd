@@ -4,6 +4,8 @@ extends Resource
 ## Several weapon items can share one profile. Defaults match the original sword.
 
 enum Type { UNARMED, SWORD }
+## Trail drawn while the hitbox is live. See art/slash_fx.gd.
+enum SweepShape { ARC, LONG_ARC, STAB, CHOP }
 
 @export var type := Type.SWORD
 ## Whole basic attack, from wind-up to the end of recovery.
@@ -18,6 +20,13 @@ enum Type { UNARMED, SWORD }
 @export var reach := 30.0
 ## x is pushed away from the attacker, y is applied as is (negative = up).
 @export var knockback := Vector2(170, -90)
+## Multiplies attack for skill damage, so skills stay even across fast and slow weapons.
+@export var skill_scale := 1.0
+## Freeze on hit, seconds, for both the player and the enemy struck. Kills freeze longer.
+@export var hitstop := 0.04
+## Camera shake in pixels when a hit lands. 0 = only kills shake.
+@export var shake := 0.0
+@export var sweep_shape := SweepShape.ARC
 @export var sweep_radius := 49.0
 @export var sweep_radius_low := 34.0
 @export var sweep_color := Color("#fbebc2")

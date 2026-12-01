@@ -3,6 +3,9 @@ extends CharacterBody2D
 ## Player character: move, jump, crouch, block, attack and cast up to four skills.
 ## Stats come from CharacterStats (base values plus worn equipment).
 
+## A hit landed hard enough to shake the camera, in pixels.
+signal impact(shake: float)
+
 enum Action { NONE, ATTACK, CAST, DASH, HURT }
 
 ## Crouch walking speed as a fraction of the current move speed.
@@ -15,6 +18,8 @@ const GRAVITY := 1180.0
 const MAX_FALL := 900.0
 const COYOTE_TIME := 0.10
 const JUMP_BUFFER := 0.12
+## An attack pressed this soon before the character is free still fires.
+const ATTACK_BUFFER := 0.12
 
 const STAND_SIZE := Vector2(24, 38)
 const CROUCH_SIZE := Vector2(24, 22)
@@ -30,6 +35,11 @@ const PARRY_MANA := 10.0
 const BLOCK_PUSH := 160.0
 const PARRY_PUSH := 60.0
 
+## Kills freeze this many times longer than the weapon's normal hitstop.
+const KILL_HITSTOP := 1.75
+const KILL_SHAKE := 2.0
+const SKILL_HITSTOP := 0.03
+
 const SKILLS: Array[SkillData] = [
 	preload("res://skills/data/wind_dash.tres"),
 	preload("res://skills/data/whirl_slash.tres"),
@@ -42,6 +52,7 @@ const STARTING_WEAPON := preload("res://items/data/wooden_sword.tres")
 const STAR_SPREAD := 0.12
 
 const ActorArt := preload("res://art/actor_art.gd")
+const SlashFx := preload("res://art/slash_fx.gd")
 
 var health: Health
 var caster: SkillCaster
@@ -75,6 +86,9 @@ var parry_flash := 0.0
 var invuln := 0.0
 var coyote := 0.0
 var jump_buffer := 0.0
+var attack_buffer := 0.0
+## Seconds left frozen after landing a hit.
+var hitstop := 0.0
 var finished := false
 var stride := 0.0
 
@@ -111,11 +125,13 @@ func _ready() -> void:
 	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, UNARMED.hitbox_size)
 	attack_box.knockback = UNARMED.knockback
 	attack_box.source = self
+	attack_box.hit_landed.connect(_on_strike.bind(true))
 	add_child(attack_box)
 
 	skill_box = Hitbox.new(Layers.ENEMY_HURTBOX)
 	skill_box.knockback = Vector2(220, -140)
 	skill_box.source = self
+	skill_box.hit_landed.connect(_on_strike.bind(false))
 	add_child(skill_box)
 
 	equipment.changed.connect(_on_equipment_changed)
@@ -124,6 +140,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if finished:
+		return
+	if hitstop > 0.0:
+		hitstop = maxf(0.0, hitstop - delta)
+		_buffer_inputs()
 		return
 
 	invuln = maxf(0.0, invuln - delta)
@@ -134,10 +154,9 @@ func _physics_process(delta: float) -> void:
 	var direction := Input.get_axis("move_left", "move_right")
 	var on_floor := is_on_floor()
 	coyote = COYOTE_TIME if on_floor else maxf(0.0, coyote - delta)
-	if Input.is_action_just_pressed("jump"):
-		jump_buffer = JUMP_BUFFER
-	else:
-		jump_buffer = maxf(0.0, jump_buffer - delta)
+	jump_buffer = maxf(0.0, jump_buffer - delta)
+	attack_buffer = maxf(0.0, attack_buffer - delta)
+	_buffer_inputs()
 
 	if action != Action.NONE:
 		action_time += delta
@@ -150,7 +169,8 @@ func _physics_process(delta: float) -> void:
 		facing = signf(direction)
 
 	if _can_act():
-		if Input.is_action_just_pressed("attack") and action == Action.NONE:
+		if attack_buffer > 0.0 and action == Action.NONE:
+			attack_buffer = 0.0
 			_start_attack()
 		for slot in range(SkillCaster.SLOT_COUNT):
 			if Input.is_action_just_pressed(SKILL_ACTIONS[slot]):
@@ -260,6 +280,31 @@ func _end_action() -> void:
 	skill_box.active = false
 
 
+## Remembers jump and attack presses, including those made during hitstop.
+func _buffer_inputs() -> void:
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer = JUMP_BUFFER
+	if Input.is_action_just_pressed("attack"):
+		attack_buffer = ATTACK_BUFFER
+
+
+## Freezes this character and the enemy struck, longer on a kill.
+func _on_strike(hurtbox: Hurtbox, basic: bool) -> void:
+	var enemy := hurtbox.get_parent() as Enemy
+	if enemy == null:
+		return
+	var stop := swing.hitstop if basic else SKILL_HITSTOP
+	var shake := swing.shake if basic else 0.0
+	if enemy.health.is_dead():
+		stop *= KILL_HITSTOP
+		shake = maxf(shake, KILL_SHAKE)
+	if GameFeel.hitstop:
+		hitstop = maxf(hitstop, stop)
+		enemy.hitstop = maxf(enemy.hitstop, stop)
+	if shake > 0.0:
+		impact.emit(shake)
+
+
 func _start_attack() -> void:
 	swing = weapon_profile
 	_begin(Action.ATTACK, swing.attack_time)
@@ -284,7 +329,7 @@ func cast_slot(slot: int) -> bool:
 
 
 func skill_damage(data: SkillLevel) -> int:
-	return roundi(stats.attack * data.multiplier) + data.flat
+	return roundi(stats.attack * weapon_profile.skill_scale * data.multiplier) + data.flat
 
 
 func _perform_skill(skill: SkillData, data: SkillLevel) -> void:
@@ -430,7 +475,7 @@ func _draw() -> void:
 		var center_y := -15.0 if crouching else -29.0
 		var radius := swing.sweep_radius_low if crouching else swing.sweep_radius
 		draw_set_transform(Vector2(0, center_y), 0.0, Vector2(action_dir, 1))
-		draw_blade_sweep(radius, swing.sweep_color, swing.sweep_edge_color)
+		SlashFx.draw(self, swing.sweep_shape, radius, swing.sweep_color, swing.sweep_edge_color)
 		draw_set_transform(Vector2.ZERO)
 	elif action == Action.CAST and current_skill != null:
 		var progress := action_time / maxf(action_length, 0.01)
@@ -441,21 +486,6 @@ func _draw() -> void:
 				draw_arc(Vector2(0, -21), 46.0, spin + PI, spin + PI * 2.2, 22, Color("#fff4ca"), 3.0, true)
 			SkillData.Kind.HEAL:
 				draw_arc(Vector2(0, -20), 18.0 + progress * 16.0, 0.0, TAU, 28, Color(current_skill.color, 1.0 - progress), 3.0, true)
-
-
-func draw_blade_sweep(radius: float, fill: Color, edge: Color) -> void:
-	var crescent := PackedVector2Array()
-	const STEPS := 20
-	for step in range(STEPS + 1):
-		var angle := lerpf(-1.12, 0.43, float(step) / STEPS)
-		crescent.append((Vector2.from_angle(angle) * radius).round())
-	for step in range(STEPS, -1, -1):
-		var progress := float(step) / STEPS
-		var angle := lerpf(-1.12, 0.43, progress)
-		var thickness := 1.5 + sin(progress * PI) * 8.5
-		crescent.append((Vector2.from_angle(angle) * (radius - thickness)).round())
-	draw_colored_polygon(crescent, fill)
-	draw_arc(Vector2(-2, 2), radius - 11, -1.14, -0.46, 8, edge, 1.5)
 
 
 func visual_pose() -> StringName:

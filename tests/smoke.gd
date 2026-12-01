@@ -30,6 +30,7 @@ func run() -> void:
 
 	await test_basics()
 	await test_weapon_profile()
+	await test_game_feel()
 	await test_mushroom_interrupt()
 	await test_items_and_stats()
 	await test_beetle_combat()
@@ -117,6 +118,50 @@ func test_weapon_profile() -> void:
 	check(ninja.attack_box.knockback == sword.knockback, "attack knockback comes from profile")
 	ninja.swing = ninja.weapon_profile
 	ninja._end_action()
+
+
+func test_game_feel() -> void:
+	var beetle: Beetle = world.guard_beetle
+	var shakes: Array[float] = []
+	var record := func(strength: float) -> void: shakes.append(strength)
+	ninja.impact.connect(record)
+
+	ninja._on_strike(beetle.hurtbox, true)
+	check(is_equal_approx(ninja.hitstop, 0.04) and is_equal_approx(beetle.hitstop, 0.04), "sword hit freezes both for 0.04s")
+	check(shakes.is_empty(), "plain sword hit does not shake the camera")
+	var held := beetle.position
+	await frames(1)
+	check(beetle.position == held and beetle.hitstop < 0.04, "frozen enemy does not move")
+	await frames(4)
+	check(ninja.hitstop == 0.0 and beetle.hitstop == 0.0, "hitstop wears off")
+
+	beetle.health.current = 0
+	ninja._on_strike(beetle.hurtbox, true)
+	check(is_equal_approx(beetle.hitstop, 0.04 * Ninja.KILL_HITSTOP), "kill freezes longer")
+	check(shakes == [Ninja.KILL_SHAKE], "kill shakes the camera")
+	beetle.health.refill()
+	ninja.hitstop = 0.0
+	beetle.hitstop = 0.0
+
+	GameFeel.hitstop = false
+	ninja._on_strike(beetle.hurtbox, true)
+	check(ninja.hitstop == 0.0 and beetle.hitstop == 0.0, "hitstop can be switched off")
+	GameFeel.hitstop = true
+	ninja.impact.disconnect(record)
+
+	var level := SkillLevel.new()
+	level.multiplier = 1.5
+	check(ninja.skill_damage(level) == 15, "sword skill scale 1.0 keeps skill damage")
+	var light := WeaponProfile.new()
+	light.skill_scale = 1.4
+	ninja.weapon_profile = light
+	check(ninja.skill_damage(level) == 21, "skill scale multiplies skill damage")
+	ninja.weapon_profile = WOODEN.weapon
+
+	ninja.attack_buffer = Ninja.ATTACK_BUFFER
+	await frames(1)
+	check(ninja.action == Ninja.Action.ATTACK, "buffered attack fires when free")
+	await frames(20)
 
 
 func test_mushroom_interrupt() -> void:

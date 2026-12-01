@@ -33,11 +33,16 @@ const TERRAIN: Array[Rect2] = [
 const DASH_ID := &"wind_dash"
 const CHECKPOINT_X := 764.0
 const LANTERN_X := 801.0
+## Camera shake fades out over this many seconds.
+const SHAKE_TIME := 0.14
 
 var ninja: Ninja
 var hud: Hud
 var menu: GameMenu
 var camera: Camera2D
+var shake := 0.0
+var shake_time := 0.0
+var shake_rng := RandomNumberGenerator.new()
 var area_map: AreaMap
 var enemies: Array[Enemy] = []
 var quest_beetle: Beetle
@@ -91,6 +96,7 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(camera)
+	ninja.impact.connect(_on_impact)
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	hud = Hud.new()
@@ -180,6 +186,7 @@ func _physics_process(delta: float) -> void:
 		restart_level()
 		return
 	elapsed += delta
+	shake_time = maxf(0.0, shake_time - delta)
 	if not ninja.finished:
 		collect_pickups()
 		if ninja.position.y > 590.0 or ninja.health.is_dead():
@@ -329,7 +336,22 @@ func update_camera() -> void:
 	var ground_screen_y := lerpf(468.0, 359.0, river)
 	camera.zoom = Vector2(zoom, zoom)
 	camera.position = Vector2(center_x, GROUND_Y + (VIEW_SIZE.y * 0.5 - ground_screen_y) / zoom)
+	camera.offset = shake_offset()
 	camera.force_update_scroll()
+
+
+func _on_impact(strength: float) -> void:
+	if GameFeel.screen_shake:
+		shake = maxf(shake, strength)
+		shake_time = SHAKE_TIME
+
+
+## Random offset fading out over SHAKE_TIME. Uses its own generator so loot rolls stay seeded.
+func shake_offset() -> Vector2:
+	if shake_time <= 0.0:
+		return Vector2.ZERO
+	var amount := shake * shake_time / SHAKE_TIME
+	return Vector2(shake_rng.randf_range(-amount, amount), shake_rng.randf_range(-amount, amount)).round()
 
 
 func _draw() -> void:

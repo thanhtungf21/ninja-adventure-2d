@@ -34,6 +34,8 @@ var bonus_drops: Array[ItemData] = []
 var bonus_given := false
 var drops_quest := false
 var elapsed := 0.0
+## Seconds left frozen after being struck (hitstop). Set by the attacker.
+var hitstop := 0.0
 
 
 func _init(enemy_data: EnemyData, spawn: Vector2, left: float, right: float) -> void:
@@ -70,6 +72,10 @@ func _init(enemy_data: EnemyData, spawn: Vector2, left: float, right: float) -> 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
 	if phase == Phase.DEFEATED:
+		return
+	if hitstop > 0.0:
+		hitstop = maxf(0.0, hitstop - delta)
+		queue_redraw()
 		return
 	timer -= delta
 	flash = maxf(0.0, flash - delta)
