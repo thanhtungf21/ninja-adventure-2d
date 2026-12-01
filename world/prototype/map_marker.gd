@@ -4,8 +4,8 @@ extends Node2D
 enum Kind { CHECKPOINT, STATION, EXIT, LADDER, TREE, TRAP, TRAINER, LAMP, CACHE }
 
 const ForestArt := preload("res://art/forest_art.gd")
+const TerrainKit := preload("res://art/terrain_kit.gd")
 const EnvironmentProps := preload("res://art/concepts/environments/bo-mau-dao-cu.png")
-const LADDER_REGION := Rect2(1030, 64, 163, 402)
 const TREE_REGION := Rect2(1352, 26, 404, 440)
 
 @export var kind: Kind:
@@ -74,10 +74,14 @@ func _draw() -> void:
 			draw_rect(Rect2(-3, -11, 6, 5), Color("#efd193") if not active else Color("#857360"))
 
 
+## Ladders keep a fixed rung spacing at any height; a ladder that needs a flag is the dropped rope shortcut.
 func _draw_climb() -> void:
 	if kind == Kind.TREE:
 		var tree_height := height + 45.0
 		draw_texture_rect_region(EnvironmentProps, Rect2(-46, -tree_height,
 			tree_height * TREE_REGION.size.x / TREE_REGION.size.y, tree_height), TREE_REGION)
-	draw_texture_rect_region(EnvironmentProps, Rect2(-14, -height, 28, height),
-		LADDER_REGION, Color.WHITE, false, true)
+		TerrainKit.ladder(self, Vector2(0, -4), height - 8.0)
+	elif not requires.is_empty():
+		TerrainKit.rope_ladder(self, Vector2.ZERO, height, 1.0)
+	else:
+		TerrainKit.ladder(self, Vector2.ZERO, height)

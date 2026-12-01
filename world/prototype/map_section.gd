@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 
-const ForestArt := preload("res://art/forest_art.gd")
+const TerrainKit := preload("res://art/terrain_kit.gd")
 const Bamboo := preload("res://art/bamboo_backdrop.png")
 const SCREEN := Vector2(960, 540)
 const BACKDROP_MARGIN := Vector2(64, 48)
@@ -115,20 +115,11 @@ func _draw() -> void:
 				false, Color(0.82, 0.88, 0.94))
 	else:
 		_draw_landmarks(distance)
-	for slab in terrain:
-		var surface := slab
-		if surface.position.x <= 0:
-			surface = surface.expand(Vector2(backdrop.position.x, surface.position.y))
-		if surface.end.x >= room_size.x:
-			surface = surface.expand(Vector2(backdrop.end.x, surface.end.y))
-		if surface.end.y >= room_size.y:
-			surface = surface.expand(Vector2(surface.end.x, backdrop.end.y))
-		if biome == &"forest" and _is_wall(slab):
-			_draw_forest_wall(surface)
-		elif biome == &"forest":
-			ForestArt.shelf(self, surface)
-		else:
-			_draw_slab(surface, stone, rim)
+	if biome == &"forest":
+		_draw_forest_terrain(backdrop)
+	else:
+		for slab in terrain:
+			_draw_slab(_to_backdrop(slab, backdrop), stone, rim)
 	if biome == &"cave":
 		for wall_x in [637, 748]:
 			for mark_y in range(345, 462, 24):
@@ -141,22 +132,54 @@ func _draw() -> void:
 	_draw_weather()
 
 
+## Slabs touching a room edge run on under the backdrop margin so the edge never shows.
+func _to_backdrop(slab: Rect2, backdrop: Rect2) -> Rect2:
+	var surface := slab
+	if surface.position.x <= 0:
+		surface = surface.expand(Vector2(backdrop.position.x, surface.position.y))
+	if surface.end.x >= room_size.x:
+		surface = surface.expand(Vector2(backdrop.end.x, surface.end.y))
+	if surface.end.y >= room_size.y:
+		surface = surface.expand(Vector2(surface.end.x, backdrop.end.y))
+	if surface.position.y <= 0:
+		surface = surface.expand(Vector2(surface.position.x, backdrop.position.y))
+	return surface
+
+
 func _is_wall(slab: Rect2) -> bool:
 	return slab.size.y >= 200.0 and slab.size.y > slab.size.x * 2.0
 
 
-## Tall slabs stack the shelf rock in courses instead of stretching it, with moss on the open faces.
-func _draw_forest_wall(area: Rect2) -> void:
-	var course := ForestArt.SHELF.size.y
-	var row := 0.0
-	while row < area.size.y:
-		var height := minf(course, area.size.y - row)
-		draw_texture_rect_region(ForestArt.REFERENCE, Rect2(area.position + Vector2(0, row), Vector2(area.size.x, height)),
-			Rect2(ForestArt.SHELF.position, Vector2(ForestArt.SHELF.size.x, height)), Color(0.74, 0.8, 0.84))
-		draw_line(area.position + Vector2(0, row), area.position + Vector2(area.size.x, row), Color(0.1, 0.15, 0.18, 0.5), 1)
-		row += course
-	for edge_x in [area.position.x, area.end.x - 2]:
-		draw_rect(Rect2(edge_x, area.position.y, 2, area.size.y), Color(ForestArt.MOSS, 0.55))
+## A side gets a rounded end when it lies inside the room and no slab at least as high meets it.
+func _open_side(slab: Rect2, left: bool) -> bool:
+	var edge := slab.position.x if left else slab.end.x
+	if edge <= 0.0 or edge >= room_size.x:
+		return false
+	for other in terrain:
+		if other == slab:
+			continue
+		var touches := absf((other.end.x if left else other.position.x) - edge) <= 2.0 \
+			or (other.position.x < edge and other.end.x > edge)
+		if touches and other.position.y <= slab.position.y + 1.0 and other.end.y > slab.position.y:
+			return false
+	return true
+
+
+## Forest terrain from TerrainKit: fixed-scale tiles, never stretched (docs/reviews/terrain-kit).
+## Lower slabs draw first so the end of a higher step sits in front of them.
+func _draw_forest_terrain(backdrop: Rect2) -> void:
+	var ordered := terrain.duplicate()
+	ordered.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.y > b.position.y)
+	for slab: Rect2 in ordered:
+		var surface := _to_backdrop(slab, backdrop)
+		if _is_wall(slab):
+			TerrainKit.wall(self, surface, slab.position.y > 0.0)
+		elif slab.position.y <= 0.0:
+			TerrainKit.ceiling(self, surface, _open_side(slab, true), _open_side(slab, false))
+		elif slab.size.y <= 30.0:
+			TerrainKit.thin(self, surface, _open_side(slab, true), _open_side(slab, false))
+		else:
+			TerrainKit.ground(self, surface, _open_side(slab, true), _open_side(slab, false))
 
 
 func _draw_drop_hint() -> void:

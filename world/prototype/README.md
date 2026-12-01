@@ -20,7 +20,7 @@ Mở [atlas.tscn](atlas.tscn) trong Godot 4.7.2 và bấm **F6** để chạy t�
 - Trong Hang, đi xuống thang và học Bật Tường. Nhảy áp vách trái trong giếng, bấm nhảy khi đang chạm để bật về phải. Khi chạm vách phải, bấm nhảy lần nữa và tiếp tục giữ phải để đáp lên gờ có trạm.
 - Kiểm tra tự động: `godot --headless --path . --script res://tests/prototype_rooms.gd`.
 - Chụp từng phòng và bản đồ khu trên màn hình ảo, không bật cửa sổ (dùng Xvfb nếu có, không thì Xephyr gắn vào cửa sổ ẩn): `tools/godot_offscreen.sh --path . --script res://tests/capture_prototype.gd -- <thư mục ra>`.
-- Mẫu dùng điểm học kỹ năng để thử địa hình trực tiếp. Tiến trình, checkpoint, trạm và cờ lối tắt được lưu trong `user://map_prototype.cfg` của bản mẫu (phiên bản 2). Bản lưu cũ vẫn mở được: checkpoint Rừng chuyển về Đèn Bờ Suối, vùng khám phá và ghim cũ của Rừng bị bỏ vì lưới đã đổi. Đồ họa cảnh đang ở mức dựng thử bố cục và va chạm, còn PNG concept mô tả chất liệu, ánh sáng và phông nền dự kiến.
+- Mẫu dùng điểm học kỹ năng để thử địa hình trực tiếp. Tiến trình, checkpoint, trạm và cờ lối tắt được lưu trong `user://map_prototype.cfg` của bản mẫu (phiên bản 2). Bản lưu cũ vẫn mở được: checkpoint Rừng chuyển về Đèn Bờ Suối, vùng khám phá và ghim cũ của Rừng bị bỏ vì lưới đã đổi. Rừng Bờ Suối vẽ nền đất, vách, trần và thang bằng [art/terrain_kit.gd](../../art/terrain_kit.gd): ảnh vẽ ở tỉ lệ cố định rồi lặp lại, không kéo giãn ([ảnh trước/sau](../../docs/reviews/terrain-kit/README.md)). Các vùng khác vẫn đang ở mức dựng thử bố cục và va chạm. PNG concept mô tả chất liệu, ánh sáng và phông nền dự kiến.
 
 ## Bản đồ tương tác
 
