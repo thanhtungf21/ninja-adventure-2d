@@ -2,7 +2,7 @@ class_name ComboStep
 extends Resource
 ## One swing in a weapon's combo chain: timing, hitbox, damage and how it looks.
 
-enum SweepShape { ARC, LONG_ARC, STAB, CHOP }
+enum SweepShape { ARC, LONG_ARC, STAB, CHOP, CROSS }
 
 ## Pose before the hitbox turns on.
 @export var windup_pose := &"wind"
@@ -24,6 +24,10 @@ enum SweepShape { ARC, LONG_ARC, STAB, CHOP }
 @export var damage_mult := 1.0
 ## x is pushed away from the attacker, y is applied as is (negative = up).
 @export var knockback := Vector2(170, -90)
+## Keeps the player's horizontal position and facing while this step plays.
+@export var lock_move := false
+## Marks a hit for the sickle's pull response.
+@export var pull := false
 ## Lets this step interrupt an armored charge.
 @export var breaks_armor := false
 ## Freeze on hit, seconds, for both the player and the enemy struck. Kills freeze longer.
@@ -35,6 +39,9 @@ enum SweepShape { ARC, LONG_ARC, STAB, CHOP }
 @export var sweep_radius_low := 34.0
 ## Trail rotation in degrees; negative tilts it upward.
 @export var sweep_angle := 0.0
+## Offset in facing-relative pixels, independent of the hitbox lift.
+@export var sweep_offset := Vector2.ZERO
+@export var sweep_reverse := false
 ## Forward step of the body while the hitbox is live, in pixels.
 @export var lunge := 0.0
 

@@ -13,6 +13,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | W0 | `WeaponProfile`, Kiếm Gỗ/Tre dùng profile bằng hằng cũ (ADR-0002) | — | Smoke test; cảm giác đánh không đổi | ✅ `d192c8e` |
 | W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ `25d9834` |
 | W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | `test_staff`, `check_balance`; ảnh chụp trong bản chạy | ✅ |
+| W3.0 | Nền chung: trường mới `ComboStep`, cờ `Hitbox`, loại vũ khí, nơi lấy đồ tạm | W2 | Game mới có 4 vũ khí Thường trên đất | ✅ |
 | W3 | Song đao: chuỗi 4 nhát, cầm hai tay | F2, ADR-0008 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ⏸ |
 | W4 | Atlas tách vũ khí + `swing_keys` (= C3) | Atlas mới, ADR-0003 | Ảnh chụp từng vũ khí, hai hướng | ⏸ |
 | W5 | Thương + pose `thrust` | W1, ADR-0008 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
@@ -58,3 +59,4 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 
 - 2026-12-01: W8 đã tích hợp phẩm chất, màu vệt, trạng thái trên quái và hai món Hiếm dùng profile Kiếm/Côn. Bọ gác cổng rơi cả hai món, kể cả với save đã nhận phần thưởng cũ.
 - 2026-12-01: F3 thêm tab Cài đặt và lưu lựa chọn riêng với tiến trình.
+- 2026-12-01: W3.0 thêm bốn vũ khí Thường với đòn đầu theo bảng thiết kế để thử trong game mới. Chuỗi đòn hoàn chỉnh, món Tốt và nguồn đồ Tốt thuộc W3, W5, W6, W7.

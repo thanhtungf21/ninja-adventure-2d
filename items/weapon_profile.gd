@@ -3,7 +3,7 @@ extends Resource
 ## How a weapon fights: its combo chain and how skills scale with it.
 ## Several weapon items can share one profile.
 
-enum Type { UNARMED, SWORD, STAFF }
+enum Type { UNARMED, SWORD, STAFF, SABERS, SPEAR, SICKLE, GLAIVE }
 
 @export var type := Type.SWORD
 ## Swings in order. Pressing attack again within combo_window moves to the next one.

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/sickle.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"grass_sickle"
+display_name = "Liềm Cỏ"
+description = "Lưỡi cong nhẹ, dùng để móc ở tầm gần."
+kind = 0
+slot = 1
+attack = 5
+color = Color(0.54, 0.48, 0.42, 1)
+weapon = ExtResource("2")

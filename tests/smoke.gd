@@ -36,6 +36,7 @@ func run() -> void:
 	ninja = world.ninja
 	world.rng.seed = 7
 
+	await test_starting_weapons()
 	await test_basics()
 	await test_weapon_profile()
 	await test_combo()
@@ -68,6 +69,45 @@ func run() -> void:
 
 
 # --- Sections ---------------------------------------------------------------------
+
+func test_starting_weapons() -> void:
+	var starters := {
+		"grass_sickle": 340.0,
+		"stream_sabers": 590.0,
+		"bamboo_spear": 780.0,
+		"wood_glaive": 1150.0,
+	}
+	check(world.pickups().size() == starters.size(), "new game places four starter weapons")
+	for id in starters:
+		var item := ItemDB.find(id)
+		var pickup := find_pickup(item)
+		check(pickup != null and pickup.position == Vector2(starters[id], world.GROUND_Y - 16.0),
+			"%s lies at its planned position" % id)
+		check_balance(item.weapon, id, item.attack)
+	await reload()
+	check(world.pickups().size() == starters.size(), "loading starter weapons does not duplicate the pickups")
+
+	var new_game := SaveGame.read()
+	var old_game := new_game.duplicate(true)
+	old_game["pickups"] = []
+	check(SaveGame.write(old_game), "older progress fixture saves without starter weapons")
+	await reload()
+	check(world.pickups().is_empty(), "existing progress does not seed starter weapons")
+	check(SaveGame.write(new_game), "restore the new-game fixture")
+	await reload()
+
+	var glaive := ItemDB.find("wood_glaive")
+	var worn := ninja.equipment.get_item(ItemData.Slot.WEAPON)
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, glaive)
+	ninja._start_attack()
+	var x_before := ninja.position.x
+	Input.action_press("move_left")
+	await frames(4)
+	Input.action_release("move_left")
+	check(is_equal_approx(ninja.position.x, x_before) and ninja.facing > 0.0 and ninja.attack_box.breaks_armor,
+		"glaive keeps position and facing while winding up and passes the armor flag")
+	ninja._end_action()
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, worn)
 
 
 func test_basics() -> void:

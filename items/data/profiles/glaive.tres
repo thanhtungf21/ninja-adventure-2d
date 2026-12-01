@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponProfile" format=3]
+
+[ext_resource type="Script" path="res://items/weapon_profile.gd" id="1"]
+[ext_resource type="Script" path="res://items/combo_step.gd" id="2"]
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("2")
+attack_time = 0.55
+active_from = 0.25
+active_to = 0.36
+hitbox_size = Vector2(90, 48)
+hitbox_size_low = Vector2(90, 26)
+reach = 36.0
+knockback = Vector2(300, -160)
+hitstop = 0.09
+shake = 3.0
+sweep_shape = 3
+sweep_radius = 54.0
+sweep_radius_low = 40.0
+lunge = 6.0
+lock_move = true
+breaks_armor = true
+
+[resource]
+script = ExtResource("1")
+type = 6
+steps = Array[ExtResource("2")]([SubResource("step_1")])
+skill_scale = 0.5

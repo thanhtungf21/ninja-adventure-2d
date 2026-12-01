@@ -9,6 +9,7 @@ var damage := 1
 var weapon_effects: Array[WeaponEffect] = []
 var finisher := false
 var breaks_armor := false
+var pull := false
 ## x is pushed away from the hitbox, y is applied as is (negative = up).
 var knockback := Vector2(160, -120)
 var source: Node

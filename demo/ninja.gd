@@ -195,7 +195,9 @@ func _physics_process(delta: float) -> void:
 				cast_slot(slot)
 				break
 
-	_update_jump()
+	var rooted_swing := action == Action.ATTACK and swing.lock_move
+	if not rooted_swing:
+		_update_jump()
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL)
 
@@ -205,7 +207,7 @@ func _physics_process(delta: float) -> void:
 		Action.HURT:
 			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		_:
-			velocity.x = move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
+			velocity.x = 0.0 if rooted_swing else move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
 
 	move_and_slide()
 	if action == Action.DASH and is_on_wall():
@@ -387,6 +389,7 @@ func _start_attack() -> void:
 	attack_box.weapon_effects = swing_item.effects if swing_item != null else []
 	attack_box.finisher = is_finisher()
 	attack_box.breaks_armor = swing.breaks_armor
+	attack_box.pull = swing.pull
 
 
 ## Tries to use the skill in `slot`. Returns true when it fired.
@@ -563,7 +566,9 @@ func _draw() -> void:
 	if action == Action.ATTACK and swing.is_active(action_time):
 		var center_y := -15.0 if crouching else -29.0
 		var radius := swing.sweep_radius_low if crouching else swing.sweep_radius
-		draw_set_transform(Vector2(0, center_y - swing.lift), deg_to_rad(swing.sweep_angle) * action_dir, Vector2(action_dir, 1))
+		var origin := Vector2(swing.sweep_offset.x * action_dir, center_y - swing.lift + swing.sweep_offset.y)
+		var sweep_direction := -action_dir if swing.sweep_reverse else action_dir
+		draw_set_transform(origin, deg_to_rad(swing.sweep_angle) * action_dir, Vector2(sweep_direction, 1))
 		var sweep_color := swing_profile.sweep_color
 		var edge_color := swing_profile.sweep_edge_color
 		if swing_item != null and swing_item.trail_color.a > 0.0:

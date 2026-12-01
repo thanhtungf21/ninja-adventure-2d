@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/glaive.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wood_glaive"
+display_name = "Đại Đao Mộc"
+description = "Lưỡi gỗ bản rộng. Đòn bổ có thể ngắt Bọ đang húc."
+kind = 0
+slot = 1
+attack = 15
+color = Color(0.66, 0.49, 0.33, 1)
+weapon = ExtResource("2")

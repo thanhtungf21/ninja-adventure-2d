@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/spear.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bamboo_spear"
+display_name = "Thương Tre"
+description = "Cán tre dài, mũi nhọn dùng để đâm từ xa."
+kind = 0
+slot = 1
+attack = 6
+color = Color(0.78, 0.70, 0.35, 1)
+weapon = ExtResource("2")

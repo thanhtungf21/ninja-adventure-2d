@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/sabers.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"stream_sabers"
+display_name = "Song Đao Đá Suối"
+description = "Lưỡi đá mài nhẵn, vung nhanh ở tầm gần."
+kind = 0
+slot = 1
+attack = 4
+color = Color(0.50, 0.60, 0.60, 1)
+weapon = ExtResource("2")

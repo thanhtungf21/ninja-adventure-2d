@@ -19,6 +19,13 @@ const RARE_GUARD_REWARDS: Array[ItemData] = [
 	preload("res://items/data/thunder_staff.tres"),
 ]
 
+const STARTING_WEAPONS := {
+	340.0: preload("res://items/data/grass_sickle.tres"),
+	590.0: preload("res://items/data/stream_sabers.tres"),
+	780.0: preload("res://items/data/bamboo_spear.tres"),
+	1150.0: preload("res://items/data/wood_glaive.tres"),
+}
+
 const GROUND_Y := 416.0
 const START_X := 110.0
 const GAP_START := 850.0
@@ -165,6 +172,11 @@ func _has_weapon_reward(item: ItemData) -> bool:
 	return false
 
 
+func place_starting_weapons() -> void:
+	for x in STARTING_WEAPONS:
+		spawn_pickup(STARTING_WEAPONS[x], Vector2(x, GROUND_Y - 16.0))
+
+
 func spawn_pickup(item: ItemData, spot: Vector2, count := 1) -> Pickup:
 	var pickup := Pickup.new(item, count)
 	pickup.position = spot
@@ -294,6 +306,7 @@ func save_progress() -> void:
 func load_progress() -> void:
 	var data := SaveGame.read()
 	if data.is_empty():
+		place_starting_weapons()
 		return
 	loading = true
 	ninja.inventory.load_save(_as_array(data.get("bag")))
