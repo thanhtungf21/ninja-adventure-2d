@@ -162,6 +162,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	step(delta)
+
+
+func step(delta: float, on_ice := false, in_sand := false, wind := 0.0) -> void:
 	if finished:
 		breath_time = fposmod(breath_time + delta, 2.5)
 		queue_redraw()
@@ -235,7 +239,9 @@ func _physics_process(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			_:
 				if traversal.launch_lock <= 0.0:
-					velocity.x = 0.0 if rooted_swing else move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
+					var traction := 520.0 if on_ice and on_floor else ACCEL
+					var target_speed := _move_speed() * (0.55 if in_sand and on_floor else 1.0)
+					velocity.x = 0.0 if rooted_swing else move_toward(velocity.x, direction * target_speed + wind, traction * delta)
 
 	move_and_slide()
 	if action == Action.NONE:

@@ -1,7 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://art/concepts/shared-adventure/world.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/adventure/adventure.tscn" id="1"]
 
-[node name="SharedAdventurePreview" type="Node2D"]
-texture_filter = 1
-script = ExtResource("1")
+[node name="SharedAdventurePreview" instance=ExtResource("1")]
+session_path = "user://shared_adventure_preview.json"
+migrate_legacy_saves = false

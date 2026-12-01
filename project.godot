@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Ninja Adventure 2D"
-run/main_scene="res://demo/forest.tscn"
+run/main_scene="res://world/adventure/adventure.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.07451, 0.121569, 0.14902, 1)
 boot_splash/use_filter=false

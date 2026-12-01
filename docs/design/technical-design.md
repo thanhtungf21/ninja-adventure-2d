@@ -8,7 +8,7 @@ Một project Godot 4 dùng GDScript và renderer Compatibility cho cả ba nhó
 
 | Thành phần | Trách nhiệm |
 | --- | --- |
-| Scene khởi động | Mở menu, khởi tạo phiên chơi mới hoặc tải phiên đã lưu |
+| Scene khởi động | Tạo phiên chơi tại Làng Đồi Gió hoặc tải checkpoint đã lưu |
 | Scene bản đồ | TileMapLayer, va chạm địa hình, điểm xuất hiện, cổng chuyển khu, NPC và điểm sinh quái |
 | Scene nhân vật | CharacterBody2D, di chuyển, nhảy, hoạt ảnh, máu, đòn đánh và lướt |
 | Scene quái | Hành vi tuần tra, báo đòn, tấn công, nhận sát thương và sinh vật phẩm |
@@ -20,7 +20,7 @@ Dự kiến đặt project ở thư mục gốc khi triển khai, tổ chức sc
 
 ## Một phiên chơi cho hub và bản đồ nhiều phòng
 
-**Đặc tả tích hợp, có bản mẫu chạy chờ duyệt.** Demo Rừng Bờ Suối là chuẩn cho HUD, menu, điều khiển, hoạt ảnh, chiến đấu và quy tắc nhận đồ. Làng Đồi Gió của atlas là hub đầu tiên và dùng HUD của demo. Cùng một phiên chơi bắt đầu ở hub, đi qua 8 phòng Rừng Bờ Suối và trở về qua những cổng đã nối. [Bản mẫu và ảnh so sánh](../reviews/shared-adventure/README.md)
+Scene khởi động `res://world/adventure/adventure.tscn` mở lượt mới tại Làng Đồi Gió. Demo Rừng Bờ Suối là chuẩn cho HUD, menu, điều khiển, hoạt ảnh, chiến đấu và quy tắc nhận đồ. Từ hub, người chơi đi qua các vùng và quay lại qua hệ thống cổng trong cùng phiên. Rừng Bờ Suối có 8 phòng liên thông. [Bản mẫu và ảnh so sánh](../reviews/shared-adventure/README.md)
 
 | Thành phần | Nguồn dùng chung và vòng đời |
 | --- | --- |
@@ -30,7 +30,7 @@ Dự kiến đặt project ở thư mục gốc khi triển khai, tổ chức sc
 | Các phòng | Atlas sở hữu địa hình, cổng, checkpoint, trạm, đường tắt và vùng đã khám phá. Phòng tải khi người chơi đi qua cửa. Quái, vật phẩm rơi và cờ nhiệm vụ có ID phòng để khôi phục đúng khi quay lại. |
 | Lưu tiến trình | Một hồ sơ có phiên bản ghi cả nhân vật và thế giới. Thế giới lưu phòng và điểm hồi sinh, khám phá, trạm, lối tắt và trạng thái nhiệm vụ. Nhân vật lưu chỉ số, túi, trang bị, cấp và kỹ năng. Hồ sơ phiên chơi ghi vào file tạm rồi thay file đích sau khi ghi thành công. |
 
-Khi chuyển cảnh, tải phòng đích, đặt nhân vật tại điểm vào và cập nhật tên phòng, dữ liệu bản đồ cùng mục tiêu. Khi quay lại hub, HUD vẫn đọc cùng phiên chơi. Bản mẫu lưu trong `shared_adventure_preview.json`. Khi chuyển dữ liệu, lấy túi đồ, trang bị, cấp và kỹ năng từ `save.json`, lấy khám phá, trạm và lối tắt từ `map_prototype.cfg`. Ánh xạ checkpoint sang ID phòng và marker hợp lệ. Kiểm tra kỹ năng, vật phẩm nhiệm vụ và phần thưởng đã nhận trước khi ghi hồ sơ hợp nhất. Giữ hai file nguồn để có thể quay lại bản đang dùng.
+Khi chuyển cảnh, tải phòng đích, đặt nhân vật tại điểm vào và cập nhật tên phòng, dữ liệu bản đồ cùng mục tiêu. Khi quay lại hub, HUD vẫn đọc cùng phiên chơi. Game lưu vào `adventure.json`. Lần đầu, game đọc túi đồ, trang bị, cấp, kỹ năng và trạng thái Bọ Vỏ Cây từ `save.json`, cùng checkpoint, khám phá, trạm và lối tắt từ `map_prototype.cfg`. Nếu chỉ có bản lưu demo hoặc checkpoint cũ không hợp lệ, game đưa nhân vật về Làng Đồi Gió với tiến trình đã chuyển. Nếu đã hạ Bọ Vỏ Cây mà chưa học Lướt Gió, mảnh nhiệm vụ chờ ở Hốc Bọ. Cả hai file nguồn vẫn dùng được khi mở scene thử riêng. Các đồ rơi khác và trạng thái hoàn thành màn ngắn thuộc demo.
 
 ## Nhiệm vụ và bản lưu
 

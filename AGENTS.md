@@ -4,6 +4,12 @@ Khi thêm hoặc thay đổi hình ảnh nhân vật, trang bị nhìn thấy tr
 
 Khi thêm vùng chơi, nối đường giữa các vùng hoặc sửa bản đồ tương tác, checkpoint, trạm dịch chuyển hay camera của bản mẫu, dùng [skill ninja-map-design](docs/skills/ninja-map-design/SKILL.md).
 
+## Hub mặc định và phiên chơi dùng chung
+
+- Giữ `res://world/adventure/adventure.tscn` làm scene khởi động của game. Mọi lượt mới bắt đầu tại **Làng Đồi Gió**. Khi mở lại, tiếp tục từ checkpoint của hồ sơ hiện có. Các vùng mới phải nối vào cùng thế giới và giữ đường quay về hub.
+- Làng và mọi vùng dùng chung một `Ninja`, HUD, menu, điều khiển và hoạt ảnh, lấy triển khai trong `demo/` làm chuẩn. Chuyển vùng phải giữ máu, mana, túi đồ, trang bị, kỹ năng và tiến trình trong cùng phiên và cùng hồ sơ `user://adventure.json`.
+- Kiểm tra luồng tích hợp từ F5 hoặc bản xuất của project và chạy `godot --headless --path . --script res://tests/capture_shared_adventure.gd`.
+
 ## Duyệt bản mẫu trước khi đưa vào game
 
 Mọi thay đổi có thể nhìn thấy (map, nền đất, đá, thang, đạo cụ, vật phẩm, nhân vật, quái, UI trong màn chơi) phải qua bước **bản mẫu chờ duyệt** trước khi sửa scene hoặc tài nguyên thật:

@@ -1,6 +1,6 @@
 extends "res://world/prototype/map_atlas.gd"
 
-const Driver := preload("res://art/concepts/shared-adventure/room_driver.gd")
+const Driver := preload("res://world/adventure/room_driver.gd")
 const Hud := preload("res://demo/hud.gd")
 const Menu := preload("res://demo/game_menu.gd")
 const MUSHROOM := preload("res://enemies/data/mushroom.tres")
@@ -8,8 +8,11 @@ const BEETLE := preload("res://enemies/data/beetle.tres")
 const SHARD := preload("res://items/data/bark_shard.tres")
 const HAT := preload("res://items/data/cloth_hat.tres")
 const DASH_ID := &"wind_dash"
+const LEGACY_DEMO_SAVE := "user://save.json"
 
-var session_path := "user://shared_adventure_preview.json"
+@export var session_path := "user://adventure.json"
+@export var migrate_legacy_saves := true
+var legacy_demo_path := LEGACY_DEMO_SAVE
 var ninja: Ninja
 var hud: Hud
 var menu: Menu
@@ -20,7 +23,11 @@ var room_drops: Dictionary = {}
 var live_drops: Array[Pickup] = []
 var combat_fx: ImpactFx
 var saving_ready := false
+var save_queued := false
+var save_failed := false
+var migrated_legacy := false
 var dashed_over_chasm := false
+var interact_button: Button
 
 
 func _ready() -> void:
@@ -30,15 +37,6 @@ func _ready() -> void:
 	add_child(ninja)
 	ninja.set_physics_process(false)
 	super._ready()
-	var at := runner.position
-	remove_child(runner)
-	runner.queue_free()
-	var driver := Driver.new()
-	driver.player = ninja
-	runner = driver
-	runner.z_index = 2
-	add_child(runner)
-	_place(at)
 	combat_fx = ImpactFx.new()
 	add_child(combat_fx)
 	ninja.struck.connect(_on_struck)
@@ -54,8 +52,22 @@ func _ready() -> void:
 	overlay.move_child(fade, -1)
 	menu.bind(ninja, self)
 	hud.bind(ninja, menu)
+	if hud.touch_mode:
+		interact_button = hud.add_hotspot(Rect2(), "Tương tác", _touch_interact)
+		interact_button.hide()
+	for changed: Signal in [ninja.inventory.changed, ninja.equipment.changed, ninja.progression.changed,
+			ninja.caster.levels_changed]:
+		changed.connect(_queue_save)
 	_refresh_hud()
 	saving_ready = true
+	if migrated_legacy:
+		_save()
+
+
+func _create_runner() -> Runner:
+	var driver := Driver.new()
+	driver.player = ninja
+	return driver
 
 
 func _load_room(destination: StringName, from_room: StringName) -> void:
@@ -170,6 +182,12 @@ func _interact(marker: Marker) -> void:
 	super._interact(marker)
 
 
+func _touch_interact() -> void:
+	if not transitioning and not world_map.visible and nearby_interaction != null \
+			and nearby_interaction.visible and nearby_interaction.interaction_bounds().has_point(ninja.position):
+		_interact(nearby_interaction)
+
+
 func _prompt(marker: Marker) -> String:
 	if marker.kind == Kind.TRAINER and marker.target == &"dash":
 		return "Đã học Lướt Gió" if ninja.has_skill(DASH_ID) else "Nhặt Mảnh Vỏ Cây để mở Lướt Gió"
@@ -181,11 +199,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		if world_map.visible:
 			world_map.hide()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3 and not transitioning:
+		if world_map.visible:
+			world_map.hide()
+		else:
+			_open_map(true)
+		return
 	super._unhandled_input(event)
 
 
 func _map_visibility_changed() -> void:
 	super._map_visibility_changed()
+	if section != null:
+		section.process_mode = Node.PROCESS_MODE_DISABLED if world_map.visible else Node.PROCESS_MODE_INHERIT
 	if hud != null:
 		hud.visible = not world_map.visible
 		menu.set_process(not world_map.visible)
@@ -202,6 +228,11 @@ func _refresh_hud() -> void:
 				if not ninja.has_skill(Ninja.DOUBLE_JUMP_ID):
 					title = "Nhảy rồi lướt qua vực" if ninja.has_skill(DASH_ID) else "Tìm Mảnh Vỏ Cây ở Hốc Bọ"
 	hud.refresh(title if instruction.text.is_empty() else instruction.text, false)
+	if interact_button != null:
+		interact_button.visible = nearby_interaction != null
+		var rect := hud.objective_rect(ThemeDB.fallback_font)
+		interact_button.position = rect.position
+		interact_button.size = rect.size
 	if hud.climb_button != null:
 		hud.climb_button.visible = runner.climbing or instruction.text.begins_with("W/S Leo")
 
@@ -252,21 +283,45 @@ func _show_drop(item: ItemData, at: Vector2, count: int) -> void:
 
 
 func _collect_drops() -> void:
-	if live_drops.is_empty():
-		return
-	var pickup := live_drops[0]
-	if ninja.position.distance_to(pickup.position + Vector2(0, 16)) > 34.0:
-		return
-	if ninja.inventory.add(pickup.item, pickup.count) > 0:
-		return
-	hud.toast("Nhặt %s" % pickup.item.display_name)
-	if pickup.item == SHARD:
+	var collected := false
+	for index in range(live_drops.size() - 1, -1, -1):
+		var pickup := live_drops[index]
+		if ninja.position.distance_to(pickup.position + Vector2(0, 16)) > 34.0:
+			continue
+		var left := ninja.inventory.add(pickup.item, pickup.count)
+		if left == pickup.count:
+			if pickup.full_notice == 0.0:
+				pickup.full_notice = 2.0
+				hud.toast("Túi đầy, không nhặt được %s" % pickup.item.display_name)
+			continue
+		collected = true
+		hud.toast("Nhặt %s" % pickup.item.display_name)
+		if pickup.item == SHARD:
+			_unlock_dash()
+			hud.toast("Đã mở khóa Lướt Gió (K)")
+		if left == 0:
+			live_drops.remove_at(index)
+			pickup.queue_free()
+		else:
+			pickup.count = left
+	if collected:
+		var id := String(room)
+		if live_drops.is_empty():
+			room_drops.erase(id)
+		else:
+			var remaining: Array = []
+			for pickup in live_drops:
+				remaining.append({"id": String(pickup.item.id), "x": pickup.position.x,
+					"y": pickup.position.y, "count": pickup.count})
+			room_drops[id] = remaining
+		_save()
+
+
+func _unlock_dash() -> void:
+	if not ninja.has_skill(DASH_ID):
 		ninja.caster.unlock(DASH_ID)
-		hud.toast("Đã mở khóa Lướt Gió (K)")
-	live_drops.clear()
-	room_drops.erase(String(room))
-	pickup.queue_free()
-	_save()
+	if not skills.has(&"dash"):
+		skills.append(&"dash")
 
 
 func _notification(what: int) -> void:
@@ -274,7 +329,19 @@ func _notification(what: int) -> void:
 		_save()
 
 
+func _queue_save() -> void:
+	if not save_queued:
+		save_queued = true
+		_flush_queued_save.call_deferred()
+
+
+func _flush_queued_save() -> void:
+	if save_queued:
+		_save()
+
+
 func _save() -> void:
+	save_queued = false
 	if not saving_ready:
 		return
 	var explored := {}
@@ -297,16 +364,20 @@ func _save() -> void:
 	}
 	if _session_file(SaveGame.write.bind(snapshot)):
 		exploration_dirty = false
+		save_failed = false
+	elif not save_failed:
+		save_failed = true
+		hud.toast("Không lưu được tiến trình")
 
 
 func _load() -> void:
 	var snapshot: Dictionary = _session_file(SaveGame.read)
 	if snapshot.is_empty():
+		if migrate_legacy_saves:
+			_migrate_legacy()
 		return
 	var saved_room := StringName(snapshot.get("checkpoint_room", "village"))
-	if MAPS.has(saved_room):
-		checkpoint_room = saved_room
-		checkpoint_marker = StringName(snapshot.get("checkpoint_marker", "Lantern"))
+	_load_checkpoint(saved_room, StringName(snapshot.get("checkpoint_marker", "Lantern")))
 	visited = _names(snapshot.get("visited", ["village"]))
 	stations = _names(snapshot.get("stations", []))
 	lit = _names(snapshot.get("lit", []))
@@ -328,14 +399,50 @@ func _load() -> void:
 	ninja.equipment.load_save(snapshot.get("gear", {}))
 	ninja.progression.load_save(snapshot.get("progression", {}))
 	ninja.caster.load_save(snapshot.get("skills", {}))
+	if ninja.has_skill(DASH_ID):
+		_unlock_dash()
 	ninja.traversal.enabled = bool(snapshot.get("traversal", false)) and ninja.has_skill(DASH_ID)
 	ninja.health.current = clampi(int(snapshot.get("health", ninja.health.max_health)), 1, ninja.health.max_health)
 	ninja.caster.mana = clampf(float(snapshot.get("mana", ninja.caster.max_mana)), 0.0, ninja.caster.max_mana)
 
 
-func _session_file(operation: Callable) -> Variant:
+func _migrate_legacy() -> void:
+	var has_atlas := FileAccess.file_exists(save_path)
+	if has_atlas:
+		super._load()
+		_load_checkpoint(checkpoint_room, checkpoint_marker)
+	var demo: Dictionary = _session_file(SaveGame.read, legacy_demo_path)
+	migrated_legacy = has_atlas or not demo.is_empty()
+	if not demo.is_empty():
+		ninja.inventory.load_save(demo.get("bag", []))
+		ninja.equipment.load_save(demo.get("equipment", {}))
+		ninja.progression.load_save(demo.get("progression", {}))
+		ninja.caster.load_save(demo.get("skills", {}))
+		if ninja.has_skill(DASH_ID):
+			ninja.traversal.enabled = bool(demo.get("traversal_unlocked", false))
+		if bool(demo.get("quest_beetle_down", false)):
+			defeated_rooms.append("forest_hollow")
+			if not ninja.has_skill(DASH_ID) and not skills.has(&"dash"):
+				room_drops["forest_hollow"] = [{"id": String(SHARD.id), "x": 300.0, "y": 414.0, "count": 1}]
+	if skills.has(&"dash") or ninja.has_skill(DASH_ID):
+		_unlock_dash()
+
+
+func _load_checkpoint(saved_room: StringName, saved_marker: StringName) -> void:
+	checkpoint_room = &"village"
+	checkpoint_marker = &"Lantern"
+	if not MAPS.has(saved_room):
+		return
+	for marker: Dictionary in landmark_data[region_of(saved_room)]:
+		if marker.room == saved_room and marker.id == saved_marker and marker.kind == Kind.CHECKPOINT:
+			checkpoint_room = saved_room
+			checkpoint_marker = saved_marker
+			return
+
+
+func _session_file(operation: Callable, file_path := "") -> Variant:
 	var previous := SaveGame.path
-	SaveGame.path = session_path
+	SaveGame.path = session_path if file_path.is_empty() else file_path
 	var result: Variant = operation.call()
 	SaveGame.path = previous
 	return result

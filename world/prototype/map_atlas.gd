@@ -36,6 +36,7 @@ var forest_polish_enabled := true
 var section: Section
 var runner: Runner
 var markers: Array[Marker] = []
+var nearby_interaction: Marker
 var forest_scenery: ForestScenery
 var room := &"village"
 var visited: Array = [&"village"]
@@ -73,13 +74,17 @@ func _ready() -> void:
 	camera.position = Vector2(480, 262)
 	camera.zoom = Vector2.ONE * CAMERA_WIDE
 	add_child(camera)
-	runner = Runner.new()
+	runner = _create_runner()
 	runner.z_index = 2
 	add_child(runner)
 	_build_atlas_data()
 	_load()
 	world_map.pins = pins
 	_enter(checkpoint_room, checkpoint_marker)
+
+
+func _create_runner() -> Runner:
+	return Runner.new()
 
 
 func region_of(id: StringName) -> StringName:
@@ -122,6 +127,7 @@ func _load_room(destination: StringName, from_room: StringName) -> void:
 	add_child(section)
 	move_child(section, 0)
 	markers.clear()
+	nearby_interaction = null
 	for child in section.get_children():
 		if child is Marker:
 			markers.append(child)
@@ -186,7 +192,7 @@ func _physics_process(delta: float) -> void:
 	damage_timer = maxf(0.0, damage_timer - delta)
 	var point := runner.position
 	var climb_anchor: Marker
-	var nearby: Marker
+	nearby_interaction = null
 	var nearest := INF
 	var on_ice := false
 	var hit_trap := false
@@ -204,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			var distance := point.distance_to(marker.position)
 			if distance < nearest:
-				nearby = marker
+				nearby_interaction = marker
 				nearest = distance
 	if hit_trap and _damage(false):
 		return
@@ -224,9 +230,9 @@ func _physics_process(delta: float) -> void:
 	if section.in_water(runner.position):
 		_damage(true)
 		return
-	instruction.text = _prompt(nearby) if nearby != null else ("W/S Leo  ·  Space Nhảy rời" if climb_anchor != null else "")
-	if nearby != null and Input.is_action_just_pressed("tab_next"):
-		_interact(nearby)
+	instruction.text = _prompt(nearby_interaction) if nearby_interaction != null else ("W/S Leo  ·  Space Nhảy rời" if climb_anchor != null else "")
+	if nearby_interaction != null and Input.is_action_just_pressed("tab_next"):
+		_interact(nearby_interaction)
 
 
 func _update_climb_motion(delta: float, anchor: Marker) -> void:

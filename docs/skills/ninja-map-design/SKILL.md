@@ -5,7 +5,7 @@ description: Thiết kế và mở rộng vùng chơi Godot cho Ninja Adventure 
 
 # Thiết kế bản đồ Ninja Adventure 2D
 
-[Bản mẫu sáu vùng](../../../world/prototype/README.md) là điểm xuất phát cho bố cục và tương tác. Chạy `res://world/prototype/atlas.tscn` bằng F6. Khi yêu cầu nhắm tới demo chính, kiểm tra scene được đặt trong `project.godot` để sửa đúng luồng vào game. Khi sửa ảnh, đạo cụ hoặc camera, đọc thêm [ninja-art-production](../ninja-art-production/SKILL.md).
+[Bản đồ sáu vùng](../../../world/prototype/README.md) là điểm xuất phát cho bố cục và tương tác. Dùng F5 để kiểm tra từ Làng Đồi Gió qua luồng chính `res://world/adventure/adventure.tscn`. Chạy `res://world/prototype/atlas.tscn` bằng F6 khi cần thử hình học và cổng riêng. Phòng mới phải dùng chung nhân vật, HUD, menu và tiến trình với hub theo quy tắc trong [AGENTS.md](../../../AGENTS.md). Khi sửa ảnh, đạo cụ hoặc camera, đọc thêm [ninja-art-production](../ninja-art-production/SKILL.md).
 
 ## Dựng và thử một vùng
 

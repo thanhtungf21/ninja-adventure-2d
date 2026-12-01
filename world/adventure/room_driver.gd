@@ -9,6 +9,7 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	self_modulate.a = 0.0
+	equipment = player.equipment
 
 
 func set_forest_motion(_enabled: bool) -> void:
@@ -33,7 +34,7 @@ func place(at: Vector2) -> void:
 
 
 func step(delta: float, _can_dash: bool, can_wall_jump: bool, near_climb: bool,
-		_on_ice: bool, _in_sand: bool, _wind: float) -> void:
+		on_ice: bool, in_sand: bool, wind: float) -> void:
 	player.position = position
 	var vertical := Input.get_axis("menu_up", "crouch")
 	var jump := Input.is_action_just_pressed("jump")
@@ -47,14 +48,17 @@ func step(delta: float, _can_dash: bool, can_wall_jump: bool, near_climb: bool,
 		player.caster.tick(delta)
 		player.velocity = Vector2(Input.get_axis("move_left", "move_right") * 95.0, vertical * 145.0)
 		player.move_and_slide()
+		if not is_zero_approx(player.velocity.x):
+			player.facing = signf(player.velocity.x)
 	else:
 		if jump and was_climbing:
 			player.coyote = Ninja.COYOTE_TIME
-		elif jump and can_wall_jump and player.is_on_wall() and not player.is_on_floor():
+		elif jump and can_wall_jump and player.is_on_wall() and not player.is_on_floor() \
+				and player.action == Ninja.Action.NONE and not player.blocking:
 			player.velocity = Vector2(player.get_wall_normal().x * 320.0, -510.0)
 			player.facing = signf(player.velocity.x)
 			player.traversal.launch_lock = 0.16
-		player._physics_process(delta)
+		player.step(delta, on_ice, in_sand, wind)
 	position = player.position
 	velocity = player.velocity
 	facing = player.facing

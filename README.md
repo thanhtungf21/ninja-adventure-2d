@@ -2,9 +2,9 @@
 
 Tên làm việc của một game nhập vai hành động 2D đi ngang, lấy cảm hứng từ vòng chơi nhận nhiệm vụ, đánh quái và học kỹ năng của Ninja School. Nhân vật, thế giới, bản đồ và tài nguyên của game sẽ được thiết kế riêng.
 
-**Trạng thái hiện tại:** có demo điều khiển và chiến đấu cho trình duyệt và Linux x86_64. Bộ tài liệu bên dưới vẫn mô tả bản chơi thử mở rộng.
+**Trạng thái hiện tại:** lượt mới bắt đầu tại **Làng Đồi Gió**. Đi sang phải và bấm **E** ở cổng để vào Rừng Bờ Suối. Các vùng dùng chung nhân vật, HUD, hoạt ảnh và tiến trình. Mở `project.godot` bằng Godot 4.7.2 và nhấn **F5** để chơi từ mã nguồn.
 
-## Chơi demo trên web
+## Chơi bản xuất trên web
 
 Tại thư mục gốc, chạy lệnh sau rồi mở [http://127.0.0.1:8060/](http://127.0.0.1:8060/) trên trình duyệt.
 
@@ -14,9 +14,9 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory dist/web
 
 Màn chờ Web hiển thị tiến độ tải dữ liệu và có nút thử lại nếu khởi động gặp lỗi.
 
-Demo hỗ trợ bàn phím, chuột cho giao diện và nút chơi cảm ứng ở chế độ màn hình ngang. Nếu phím chưa nhận, bấm vào khung game trước khi chơi.
+Game hỗ trợ bàn phím, chuột cho giao diện và nút chơi cảm ứng ở chế độ màn hình ngang. Chạm gợi ý ở giữa phía trên màn hình để tương tác với cổng, đèn hoặc trạm gần đó. Nếu phím chưa nhận, bấm vào khung game trước khi chơi.
 
-## Chơi demo trên Linux
+## Chơi bản xuất trên Linux
 
 Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lệnh sau trong terminal tại thư mục gốc. Bản đóng gói đã gồm bộ chạy Godot.
 
@@ -31,25 +31,25 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 | Ngồi | S hoặc ↓ |
 | Đánh | J |
 | Đỡ đòn (giữ, bấm đúng lúc để phản đòn) | L |
+| Nói chuyện, qua cổng, dùng checkpoint hoặc trạm | E |
+| Leo thang, cột hoặc cây | W/S |
 | Kỹ năng 1–4: Lướt Gió, Chém Xoáy, Phi Tiêu, Hồi Khí | K, U, I, O |
 | Menu: Nhân vật, Túi đồ, Kỹ năng, Bản đồ (game tạm dừng) | Tab |
-| Mở thẳng Bản đồ | M |
+| Mở bản đồ phòng · mở bản đồ thế giới | M · F3 |
 | Trong menu: đổi tab · chọn · dùng/mặc · vứt | Q/E · mũi tên · Enter hoặc J · X |
-| Về điểm lưu (sau màn hoàn thành: chơi lại từ đầu) | R |
+| Hồi sinh tại checkpoint và giữ tiến trình | R |
 
 - Kỹ năng tốn mana và có thời gian hồi. Mana tự hồi theo thời gian. Phản đòn thành công làm quái choáng và hồi mana.
 - Hạ quái để nhận kinh nghiệm và đồ. Mặc vũ khí, nón, áo, giày trong tab Nhân vật. Lên cấp nhận điểm để nâng kỹ năng trong tab Kỹ năng.
 - Nấm Lùn chậm và báo đòn lâu. Đánh trúng khi nó đang chuẩn bị sẽ ngắt đòn.
-- Game tự lưu túi, trang bị, cấp, kỹ năng và bản đồ. Mở lại để tiếp tục ở điểm hồi sinh hoặc xem lại màn hoàn thành.
-- Đánh bại Bọ Vỏ Cây, đi qua mảnh nó rơi để mở **Lướt Gió**.
-- Sau khi nhặt mảnh, nhảy rồi bấm **K** giữa không trung để lướt qua suối. Bạn cũng có thể bơi sang bờ kia và bấm **Space** sát bờ để leo lên. Qua suối sẽ mở Nhảy Đúp, chạy trên nước và leo vách. Đi tới cổng rừng để hoàn thành màn.
-- Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
+- Game tự lưu túi đồ, trang bị, cấp, kỹ năng và bản đồ. Mở lại để tiếp tục ở checkpoint đã kích hoạt.
+- Đánh bại Bọ Vỏ Cây tại Hốc Bọ và nhặt Mảnh Vỏ Cây để mở **Lướt Gió**. Tại Vực Lướt Gió, nhảy rồi bấm **K** giữa không trung. Đáp lên bờ bên kia để học **Nhảy Đúp**.
 
-Demo có một màn Rừng Bờ Suối với đồ họa pixel art, HUD kỹ năng và menu tương tác. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/reviews/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
+Kiểm tra luồng chính bằng `godot --headless --path . --script res://tests/capture_shared_adventure.gd` và bộ kiểm tra chiến đấu bằng `godot --headless --path . --script res://tests/smoke.gd`. Thư mục `dist/` chứa bản xuất cục bộ. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản. [Chi tiết hệ chiến đấu và kỹ năng](docs/reviews/review-combat.md)
 
 ## Thử kỹ năng và trang bị trên map đầu
 
-Chạy `godot --path . -- --practice` để bắt đầu Rừng Bờ Suối ngay cạnh suối, với Lướt Gió, Nhảy Đúp và khả năng vượt suối đã mở. Mở **Tab → Túi đồ** để thử Nón Vải, Khăn Vấn, Nón Lá, Mũ Trụ, Áo Vải và Giày Cỏ. Chế độ này không ghi tiến trình.
+Chạy `godot --path . res://demo/forest.tscn -- --practice` để mở màn demo ngắn ngay cạnh suối, với Lướt Gió, Nhảy Đúp và khả năng vượt suối đã mở. Mở **Tab → Túi đồ** để thử Nón Vải, Khăn Vấn, Nón Lá, Mũ Trụ, Áo Vải và Giày Cỏ. Chế độ này không ghi tiến trình.
 
 ## Định hướng
 

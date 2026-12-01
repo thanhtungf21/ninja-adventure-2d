@@ -151,11 +151,15 @@ func draw_nav(font: Font, rect: Rect2, button: Button, icon: StringName, label: 
 
 
 func draw_objective(font: Font) -> void:
-	var text_width := ceilf(font.get_string_size(objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-	var rect := Rect2(Vector2((960 - text_width - 44) * 0.5, 20).round(), Vector2(text_width + 44, 30))
+	var rect := objective_rect(font)
 	widget(rect)
 	Palette.icon(self, &"quest", Rect2(rect.position + Vector2(9, 6), Vector2(20, 20)), Palette.XP)
 	draw_string(font, rect.position + Vector2(32, 20), objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.WHITE)
+
+
+func objective_rect(font: Font) -> Rect2:
+	var width := ceilf(font.get_string_size(objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 44.0
+	return Rect2(Vector2((960.0 - width) * 0.5, 20).round(), Vector2(width, 30))
 
 
 func draw_hud_button(font: Font, rect: Rect2, button: Button, icon: StringName, label: String, key: String) -> void:
