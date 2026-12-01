@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://skills/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://skills/skill_level.gd" id="2"]
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("2")
+power = 650.0
+mana_cost = 10.0
+cooldown = 0.8
+required_level = 1
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("2")
+power = 690.0
+mana_cost = 9.0
+cooldown = 0.75
+required_level = 2
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("2")
+power = 730.0
+mana_cost = 8.0
+cooldown = 0.7
+required_level = 3
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("2")
+power = 770.0
+mana_cost = 7.0
+cooldown = 0.65
+required_level = 4
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("2")
+power = 812.0
+mana_cost = 6.0
+cooldown = 0.6
+required_level = 5
+
+[resource]
+script = ExtResource("1")
+id = &"wind_dash"
+display_name = "Lướt Gió"
+short_name = "LG"
+description = "Lướt nhanh theo hướng nhìn, miễn sát thương khi lướt."
+kind = 0
+duration = 0.24
+color = Color(0.47, 0.88, 0.84, 1)
+unlocked_by_default = false
+levels = Array[ExtResource("2")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])
