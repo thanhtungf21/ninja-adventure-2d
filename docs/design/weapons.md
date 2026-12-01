@@ -1,6 +1,6 @@
 # Thiết kế: vũ khí, cơ chế, hoạt cảnh ra đòn và cân bằng
 
-Loại: thiết kế (design). Cập nhật: 2026-12-01. Quyết định liên quan: [ADR-0002](../adr/0002-weapon-profile-resource.md), [ADR-0005](../adr/0005-skill-scale-per-weapon.md), [ADR-0008](../adr/0008-weapon-roster-wave-1.md). Chuỗi đòn và hiệu ứng trúng đòn: [combat-feel.md](combat-feel.md). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md).
+Loại: thiết kế (design). Cập nhật: 2026-12-01. Quyết định liên quan: [ADR-0002](../adr/0002-weapon-profile-resource.md), [ADR-0005](../adr/0005-skill-scale-per-weapon.md), [ADR-0008](../adr/0008-weapon-roster-wave-1.md). Chuỗi đòn và hiệu ứng trúng đòn: [combat-feel.md](combat-feel.md). Phẩm chất và hiệu ứng đặc biệt: [weapon-quality.md](weapon-quality.md). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md).
 
 Ngày lập: 2026-12-01. Tiếp nối [characters-equipment.md](characters-equipment.md) (mục 3.4). Bước 1 đã có `WeaponProfile` (`items/weapon_profile.gd`). Tài liệu này chốt danh sách vũ khí, thông số đề xuất và cách diễn hoạt cho từng loại.
 
@@ -46,104 +46,110 @@ Chưa có hitstop (khựng hình khi trúng), rung màn hình, combo chuỗi đ�
 | Tầm và chiều cao | `hitbox_size`, `reach` | Đứng xa hay phải áp sát |
 | Sát thương | `ItemData.attack` | Số nhát để hạ quái |
 | Đẩy lùi | `knockback` | Giữ khoảng cách hay giữ quái trong tầm |
-| Tính chất đặc biệt | **mới**: `breaks_armor`, `combo`, `parry_bonus` | Lý do chọn vũ khí theo tình huống |
+| Tính chất đặc biệt | **mới**: `breaks_armor`, `lock_move`, kéo quái (knockback âm) | Lý do chọn vũ khí theo tình huống |
 | Hệ số kỹ năng | **mới**: `skill_scale` | Giữ kỹ năng cân giữa các vũ khí |
 
 Nguyên tắc: mỗi loại **mạnh rõ ở một trục, yếu rõ ở một trục**, còn lại gần kiếm. Kiếm là mốc 1.0.
 
 ## 3. Danh sách loại vũ khí
 
-### 3.1 Đánh giá ứng viên
+Cập nhật 2026-12-01 theo duyệt mô hình bản 1: Song đoản đổi thành **Song đao**, thêm **Thương** và **Liềm**, bỏ **Quạt sắt**. Mỗi loại có một bộ đòn chung (`WeaponProfile`); món cùng loại chỉ khác phẩm chất, sát thương, màu vệt và hiệu ứng đặc biệt (xem [weapon-quality.md](weapon-quality.md)).
 
-| Loại | Vai trò | Độ khác biệt với kiếm | Chi phí ảnh | Chi phí mã | Kết luận |
-| --- | --- | --- | --- | --- | --- |
-| **Kiếm** | Cân bằng | — | Có sẵn | Có sẵn | Giữ, làm mốc |
-| **Côn** | Tầm xa, khống chế | Cao | 1 ảnh + vệt quét dài | Chỉ đổi số | **Làm đợt 1** |
-| **Song đoản** (dao đôi) | Nhanh, áp sát | Cao | 2 ảnh nhỏ, cần điểm nắm tay sau | Chuỗi 3 nhát | **Làm đợt 1** |
-| **Đại đao** | Nặng, phá giáp | Cao, có lời giải riêng cho Bọ Vỏ Cây | 1 ảnh lớn | Cờ phá giáp + hitstop | Đợt 2 |
-| **Quạt sắt** | Phòng thủ, phản đòn | Trung bình, gắn với hệ đỡ | 1 ảnh | Sửa cửa sổ phản đòn | Đợt 2 |
-| Thương / giáo | Đâm xa, hẹp | Trùng vai trò với Côn | 1 ảnh | Chỉ đổi số | Bỏ, hoặc thay Côn nếu thích đâm hơn quét |
-| Liềm xích | Tầm trung, kéo quái | Cao | Xích nhiều đốt, khó diễn bằng 1 ảnh | Kéo quái, va chạm dây | Bỏ khỏi phạm vi gần |
-| Cung / phi tiêu làm đòn thường | Tầm xa | Phá vai trò của kỹ năng Phi Tiêu | — | — | Bỏ |
+### 3.1 Sáu loại
 
-**Đề xuất:** đợt 1 làm **Kiếm + Côn + Song đoản** (ba thế: cân bằng, tầm xa, tốc độ). Đợt 2 thêm **Đại đao** và **Quạt sắt** khi map có quái giáp hoặc quái đánh nhanh nhiều hơn.
+| Loại | Vai trò | Khác kiếm ở đâu | Chuỗi | Món (Thường · Tốt · Hiếm) |
+| --- | --- | --- | --- | --- |
+| **Kiếm** | Cân bằng, mốc | — | 3 nhát | Kiếm Gỗ · Kiếm Tre · Kiếm Kim Trúc |
+| **Côn** | Quét rộng, đẩy lùi | Tầm 102, chậm, đẩy xa | 2 nhát | Côn Tre · Côn Lim · Lôi Côn |
+| **Song đao** | Nhanh, áp sát | Đòn 0.20s, tầm 54, đẩy nhẹ giữ quái trong tầm | 4 nhát | Song Đao Đá Suối · Song Đao Thép · Song Đao Huyết Nguyệt |
+| **Thương** | Đâm xa, hẹp | Tầm 120 nhưng vùng chỉ cao 20, trượt quái trên cao | 2 nhát | Thương Tre · Thương Sắt · Thương Rễ Trói |
+| **Đại đao** | Nặng, phá giáp | Một nhát, đứng yên khi chém, ngắt được Bọ đang húc | 1 nhát | Đại Đao Mộc · Đại Đao Thép · Đại Đao Hổ Phách |
+| **Liềm** | Móc, kéo quái | Nhát kết **kéo quái về** thay vì đẩy ra | 2 nhát | Liềm Cỏ · Liềm Thép · Liềm Bào Tử |
+
+Bỏ: Quạt sắt (chủ dự án bỏ), Liềm xích (dây xích khó diễn bằng 1 ảnh; Liềm đơn thay vai trò kéo), cung làm đòn thường (trùng Phi Tiêu).
+
+Côn và Thương cùng tầm xa nhưng khác cách dùng: Côn quét cung cao, trúng cả quái nhảy, đẩy ra; Thương đâm thẳng, xa hơn, vùng thấp và hẹp, giữ quái ở đầu mũi.
 
 ### 3.2 Kiếm (mốc)
 
-- **Cơ chế:** chém ngang trước mặt, như hiện tại. Không có tính chất riêng.
+- **Cơ chế:** chuỗi 3 nhát đã làm: chém ngang, hất lên, bổ xuống ×1.3.
 - **Hợp với:** người mới, mọi quái.
-- **Món:** Kiếm Gỗ (+5), Kiếm Tre (+10). Bậc sau: Kiếm Thép (+16).
 
 ### 3.3 Côn
 
-- **Cơ chế:** quét vòng cung dài từ trên xuống trước mặt. Vùng đánh dài, đẩy lùi mạnh, khởi đòn và hồi đòn chậm.
-- **Mạnh:** đánh Nấm Lùn mà không bị chạm (tầm 102 px so với ~45 px của nấm). Đẩy quái ra xa, dễ kiểm soát nhóm.
-- **Yếu:** hồi đòn dài, đánh hụt Bọ Vỏ Cây là ăn húc. Hạ Bọ chậm hơn kiếm.
-- **Món:** Côn Tre (+7), Côn Lim (+12).
+- **Cơ chế:** nhát 1 quét ngang dài; nhát 2 quét vòng qua đầu, phủ cả sau lưng 30 px, ×1.2, đẩy 300/−130.
+- **Mạnh:** đánh Nấm Lùn mà không bị chạm (102 px so với ~45 px). Đẩy quái ra xa.
+- **Yếu:** hồi đòn dài, đánh hụt Bọ Vỏ Cây là ăn húc.
 
-### 3.4 Song đoản
+### 3.4 Song đao
 
-- **Cơ chế:** hai dao ngắn, đòn rất nhanh. Chuỗi 3 nhát: bấm trong 0.3s sau nhát trước thì sang nhát kế. Nhát 1 tay trước, nhát 2 tay sau, nhát 3 đâm cả hai dao, sát thương ×1.25 và có đẩy lùi. Đẩy lùi nhát 1–2 rất nhẹ để giữ quái trong tầm.
-- **Mạnh:** DPS cao nhất, ngắt quái lúc chuẩn bị rất dễ (khởi đòn 0.03s).
-- **Yếu:** tầm 46 px, gần như ngang tầm Nấm Lùn. Phải canh đỡ/né, đổi đòn với quái là thua.
-- **Món:** Song Đoản Đá Suối (+3), Song Đoản Thép (+6).
+- **Cơ chế:** hai đao cong ngắn, chuỗi 4 nhát: tay trước, tay sau, tay trước, chém chéo cả hai đao (×1.3, đẩy 200/−90). Nhát 1–3 đẩy rất nhẹ để quái ở lại trong tầm.
+- **Mạnh:** DPS cao nhất, khởi đòn 0.04s nên ngắt quái lúc chuẩn bị rất dễ. Hợp hiệu ứng cộng dồn theo nhát (chảy máu).
+- **Yếu:** tầm 54 px, phải áp sát; đổi đòn với quái là thua.
 
-### 3.5 Đại đao (đợt 2)
+### 3.5 Thương
 
-- **Cơ chế:** giơ cao rồi bổ xuống. Khởi đòn chậm, đứng yên khi đang ra đòn (không đi được). **Phá giáp:** trúng Bọ Vỏ Cây đang húc vẫn ngắt được. Hitstop dài và rung màn nhẹ.
-- **Mạnh:** một nhát hạ Nấm, hai nhát hạ Bọ, chặn được đòn húc.
-- **Yếu:** khởi đòn 0.25s, bấm muộn là trúng đòn trước. Không đi được khi chém.
-- **Món:** Đại Đao Mộc (+15).
+- **Cơ chế:** nhát 1 đâm thẳng; nhát 2 đâm xoáy lao 10 px, ×1.3, tầm 132.
+- **Mạnh:** tầm xa nhất, trúng mọi quái trên đường đâm. An toàn với quái lao tới theo đường ngang (Bọ).
+- **Yếu:** vùng cao 20 px, trượt quái đang nhảy hoặc đứng cao hơn; khi ngồi đâm thấp hơn nữa. Gần sát thì mũi thương đi quá quái (vùng bắt đầu từ 0, không trúng sau lưng).
 
-### 3.6 Quạt sắt (đợt 2)
+### 3.6 Đại đao
 
-- **Cơ chế:** đòn thường yếu, tầm ngắn. Khi cầm quạt: cửa sổ phản đòn 0.18 → 0.28s, mana nhận được khi phản đòn 10 → 15, bị đẩy lùi khi đỡ giảm một nửa. Đòn ngay sau phản đòn thành công gây ×2.
-- **Mạnh:** người chơi giỏi đỡ/phản đòn, hồi mana nhanh để dùng kỹ năng.
-- **Yếu:** DPS thấp nhất. Không phản đòn được thì đánh rất chậm.
-- **Món:** Quạt Sắt (+3).
+- **Cơ chế:** giơ cao rồi bổ xuống. Đứng yên khi đang ra đòn. **Phá giáp:** ngắt được Bọ đang húc. Khựng 0.09s, rung 3 px.
+- **Mạnh:** một nhát hạ Nấm, hai nhát hạ Bọ.
+- **Yếu:** khởi đòn 0.25s, bấm muộn là trúng đòn trước.
+
+### 3.7 Liềm
+
+- **Cơ chế:** nhát 1 móc ngắn, đẩy rất nhẹ; nhát 2 giật về, ×1.2, **knockback x âm** (−160) kéo quái về phía người chơi.
+- **Mạnh:** kéo quái ra khỏi chỗ an toàn của nó, gom quái lại cho Chém Xoáy, kéo quái tầm xa lại gần (map sau).
+- **Yếu:** tầm 62, kéo quái về sát mình nên phải canh đỡ ngay sau đó.
+- Chỉ kéo được khi đòn ngắt được quái (cùng luật đẩy lùi hiện tại); Bọ đang húc không bị kéo.
 
 ## 4. Thông số đề xuất
 
-### 4.1 Bảng profile
+### 4.1 Bảng profile (nhát 1 của mỗi loại)
 
-| Thông số | Kiếm | Côn | Song đoản | Đại đao | Quạt sắt |
-| --- | --- | --- | --- | --- | --- |
-| `attack_time` | 0.28 | 0.40 | 0.18 | 0.55 | 0.26 |
-| `active_from` | 0.05 | 0.12 | 0.03 | 0.25 | 0.05 |
-| `active_to` | 0.18 | 0.24 | 0.10 | 0.36 | 0.15 |
-| Hồi đòn | 0.10 | 0.16 | 0.08 | 0.19 | 0.11 |
-| `hitbox_size` | 76×40 | 112×36 | 48×34 | 90×48 | 60×44 |
-| `hitbox_size_low` | 76×22 | 112×20 | 48×20 | 90×26 | 60×24 |
-| `reach` | 30 | 46 | 22 | 36 | 24 |
-| Mép trước vùng đánh | 68 | 102 | 46 | 81 | 54 |
-| `knockback` | 170/−90 | 260/−110 | 80/−40 (nhát 3: 200/−90) | 300/−160 | 140/−80 |
-| Công vũ khí bậc 1 / 2 | +5 / +10 | +7 / +12 | +3 / +6 | +15 / +22 | +3 / +6 |
-| `skill_scale` | 1.0 | 0.95 | 1.4 | 0.5 | 1.2 |
-| Tính chất | — | — | `combo = 3` | `breaks_armor`, đứng yên | `parry_bonus` |
+| Thông số | Kiếm | Côn | Song đao | Thương | Đại đao | Liềm |
+| --- | --- | --- | --- | --- | --- | --- |
+| `attack_time` | 0.28 | 0.40 | 0.20 | 0.34 | 0.55 | 0.30 |
+| `active_from` | 0.05 | 0.12 | 0.04 | 0.08 | 0.25 | 0.06 |
+| `active_to` | 0.18 | 0.24 | 0.12 | 0.18 | 0.36 | 0.16 |
+| Hồi đòn | 0.10 | 0.16 | 0.08 | 0.16 | 0.19 | 0.14 |
+| `hitbox_size` | 76×40 | 112×36 | 56×36 | 120×20 | 90×48 | 64×44 |
+| `hitbox_size_low` | 76×22 | 112×20 | 56×20 | 120×14 | 90×26 | 64×24 |
+| `reach` | 30 | 46 | 26 | 60 | 36 | 30 |
+| Mép trước vùng đánh | 68 | 102 | 54 | 120 | 81 | 62 |
+| `knockback` | 170/−90 | 260/−110 | 80/−40 | 140/−60 | 300/−160 | 60/−30 (nhát 2: −160/−40) |
+| Chuỗi, hệ số nhát kết | 3, ×1.3 | 2, ×1.2 | 4, ×1.3 | 2, ×1.3 | 1 | 2, ×1.2 |
+| Công Thường / Tốt | +5 / +10 | +7 / +12 | +4 / +7 | +6 / +11 | +15 / +22 | +5 / +9 |
+| `skill_scale` | 1.0 | 0.95 | 1.3 | 1.05 | 0.5 | 1.0 |
+| Vệt | ARC | LONG_ARC | ARC nhỏ | STAB | CHOP | ARC móc |
+| Tính chất | — | — | — | Vùng hẹp | `breaks_armor`, đứng yên | Kéo quái |
 
-### 4.2 Kiểm tra bằng số (vũ khí bậc 1)
+### 4.2 Kiểm tra bằng số (món Thường)
 
-Thời gian hạ quái = (số nhát − 1) × `attack_time` + `active_from`, giả sử đứng trong tầm và đánh liên tục.
+DPS chuỗi = tổng sát thương cả chuỗi / tổng thời gian cả chuỗi. Thời gian hạ quái = tổng `attack_time` các nhát trước + `active_from` nhát cuối, đứng trong tầm và đánh liên tục.
 
-| Vũ khí | Sát thương/nhát | DPS | Nấm (20 máu) | Bọ (40 máu) | Chém Xoáy (×1.5 × `skill_scale`) |
-| --- | --- | --- | --- | --- | --- |
-| Kiếm | 10 | 35.7 | 2 nhát · 0.33s | 4 nhát · 0.89s | 15 |
-| Côn | 12 | 30.0 | 2 nhát · 0.52s | 4 nhát · 1.32s | 17 |
-| Song đoản | 8 (nhát 3: 10) | ~48 (26 sát thương / 0.54s mỗi chuỗi) | 3 nhát · 0.39s | 5 nhát (8+8+10+8+8) · 0.75s | 17 |
-| Đại đao | 20 | 36.4 | **1 nhát** · 0.25s | 2 nhát · 0.80s | 15 |
-| Quạt sắt | 8 (sau phản đòn 16) | 30.8 | 3 nhát · 0.57s | 5 nhát · 1.09s | 14 |
+| Loại | Sát thương từng nhát | DPS chuỗi | Tỉ lệ so với kiếm | Nấm (20) | Bọ (40) | Chém Xoáy cấp 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kiếm | 10 · 10 · 13 | 35.9 | 1.00 | 2 nhát · 0.32s | 4 nhát · 0.97s | 15 |
+| Côn | 12 · 14 | 31.4 | 0.87 | 2 nhát · 0.54s | 4 nhát · 1.38s | 17 |
+| Song đao | 9 · 9 · 9 · 12 | 44.0 | 1.23 | 3 nhát · 0.44s | 5 nhát · 0.92s | 18 |
+| Thương | 11 · 14 | 33.3 | 0.93 | 2 nhát · 0.44s | 4 nhát · 1.20s | 17 |
+| Đại đao | 20 | 36.4 | 1.01 | **1 nhát** · 0.25s | 2 nhát · 0.80s | 15 |
+| Liềm | 10 · 12 | 33.3 | 0.93 | 2 nhát · 0.38s | 4 nhát · 1.04s | 15 |
 
 Đọc bảng:
 
-- DPS nằm trong khoảng 30–48. Vũ khí DPS thấp bù bằng tầm (Côn) hoặc an toàn (Quạt). Song đoản DPS cao nhất nhưng tầm ngắn nhất.
-- Đại đao để công +15 (tổng 20) để **một nhát hạ Nấm**. Với +14 sẽ thành 2 nhát, mất cảm giác nặng.
-- `skill_scale` kéo sát thương kỹ năng của mọi vũ khí về khoảng 14–17, để kỹ năng không bị vũ khí quyết định. Thiếu hệ số này thì Chém Xoáy của Đại đao là 30, của Song đoản là 12.
-- Côn khởi đòn 0.12s vẫn ngắt kịp Bọ (chuẩn bị 0.52s) và Nấm (0.9s). Đại đao 0.25s cũng kịp nếu bấm ngay khi quái nháy chuẩn bị, nên Bọ không trở thành bài toán không giải được.
-- Bậc 2 tăng công khoảng +50–100% phần vũ khí, như cặp Kiếm Gỗ → Kiếm Tre hiện có. Không đổi profile giữa các bậc, chỉ đổi số công và màu.
+- Mọi loại nằm trong 0.87–1.23 lần kiếm. Loại DPS thấp bù bằng tầm (Côn, Thương) hoặc tính chất (Liềm kéo quái). Song đao cao nhất nhưng tầm ngắn nhất.
+- Đại đao công +15 (tổng 20) để một nhát hạ Nấm.
+- `skill_scale` giữ Chém Xoáy trong 15–18 cho mọi loại.
+- Phẩm chất Tốt và Hiếm tăng công, không đổi bộ đòn. Hiệu ứng đặc biệt cân riêng trong [weapon-quality.md](weapon-quality.md).
 
 ### 4.3 Luật cân bằng giữ khi thêm vũ khí
 
-1. DPS lý thuyết trong khoảng **0.8–1.35 lần kiếm** cùng bậc (Côn 0.84, Quạt 0.86, Song đoản 1.35).
+1. DPS chuỗi trong khoảng **0.8–1.35 lần kiếm** cùng phẩm chất (bảng 4.2: 0.87–1.23).
 2. Vũ khí mép trước > 90 px thì hồi đòn ≥ 0.15s. Vũ khí mép trước < 50 px thì khởi đòn ≤ 0.04s.
 3. Mọi vũ khí phải ngắt được Bọ trong lúc chuẩn bị: `active_from` < 0.30s (chừa thời gian phản xạ ~0.2s trên 0.52s).
 4. Sát thương Chém Xoáy cấp 1 nằm trong 13–18.
@@ -205,16 +211,28 @@ khựng 0.06s    rung 1 px
 
 Điểm đọc hình: chuẩn bị dài và rõ (côn vác cao qua vai) để người chơi hiểu vì sao chậm. Đầu côn để lại tia bụi lá nơi chạm.
 
-**Song đoản** (0.18s mỗi nhát, chuỗi 3)
+**Song đao** (0.20s mỗi nhát, chuỗi 4)
 
 ```
-Nhát 1  wind 0.03 → slash 0.10 → recover 0.18   dao trước: -45° → +20°  ARC nhỏ r=30, trên
-Nhát 2  như trên, đổi tay                         dao sau:  -30° → +30°  ARC nhỏ r=30, dưới
-Nhát 3  pose thrust, lao 10 px                   hai dao:  0° (đâm)       STAB: vệt thẳng dài 50
-khựng   0.02s (nhát 1–2), 0.05s (nhát 3)
+Nhát 1  wind 0.04 → slash 0.12 → recover 0.20   đao trước: -45° → +20°   ARC nhỏ r=34, trên
+Nhát 2  như trên, đổi tay                         đao sau:  -30° → +30°   ARC nhỏ r=34, dưới
+Nhát 3  như nhát 1
+Nhát 4  hai đao chém chéo, lao 6 px              cả hai: -60° → +40°     hai ARC chéo nhau (X)
+khựng   0.03s (nhát 1–3), 0.06s (nhát 4)
 ```
 
-Điểm đọc hình: vệt nhát 1 và 2 chéo ngược nhau thành hình chữ X. Nhát 3 có tư thế khác hẳn (đâm thẳng) để người chơi biết đã hết chuỗi. Bỏ chuỗi nếu bấm muộn hơn 0.3s, quay lại nhát 1.
+Điểm đọc hình: vệt nhát 1 và 2 chéo ngược nhau. Nhát 4 hai vệt cùng lúc thành chữ X để biết đã hết chuỗi.
+
+**Thương** (0.34s, chuỗi 2)
+
+```
+0.00 ── wind ── 0.08 ──── thrust ──── 0.18 ──── recover ──── 0.34
+thương  kéo lùi 6 px, 0°       đâm tới 0°, lao 4 px        rút về
+vệt     —                       STAB: vệt thẳng dài 70
+Nhát 2  như trên, lao 10 px, mũi xoáy (vệt STAB dài 80 + 3 vòng nhỏ quanh mũi), khựng 0.06s
+```
+
+Cần pose thân `thrust` (tay đưa thẳng). Trước khi có atlas mới, dùng `slash` với góc thương 0°.
 
 **Đại đao** (0.55s)
 
@@ -228,13 +246,13 @@ khựng 0.09s    rung 3 px
 
 Điểm đọc hình: ánh lóe ở cuối chuẩn bị cho biết đòn sắp ra, giống cách quái báo đòn. Bụi đất khi chạm sàn giúp hiểu vì sao đứng yên.
 
-**Quạt sắt** (0.26s)
+**Liềm** (0.30s, chuỗi 2)
 
 ```
-0.00 ─ wind ─ 0.05 ──── slash ──── 0.15 ── recover ── 0.26
-quạt  gập, -60°       mở xòe, quét -40° → +30°       gập lại
-vệt   —               FAN: hình rẻ quạt mờ, nan quạt sáng
-Đỡ    pose guard với quạt xòe che trước ngực. Phản đòn thành công: quạt lóe vàng, vệt FAN xoay 1 vòng
+0.00 ─ wind ─ 0.06 ──── slash ──── 0.16 ── recover ── 0.30
+liềm  giơ cao -80°        móc xuống → +30°              về idle
+vệt   —                   ARC móc: cung ngắn r=40, xoay +20° (cong vào trong)
+Nhát 2 (giật về): thân lùi 4 px, liềm kéo ngang từ +30° về -20°, vệt cung ngược chiều, quái trượt về phía người chơi
 ```
 
 ### 5.4 Hitstop và rung màn
@@ -247,19 +265,37 @@ vệt   —               FAN: hình rẻ quạt mờ, nan quạt sáng
 
 Theo [skill ninja-art-production](../skills/ninja-art-production/SKILL.md): vẽ quay sang phải, alpha thật, đo điểm nắm trên ảnh nhận được, icon vẽ từ cùng ảnh.
 
-| Món | Hình dáng | Vật liệu, màu | Dài so với kiếm gỗ |
+| Loại | Hình dáng chung | Dài so với kiếm | Biến thể theo phẩm chất |
 | --- | --- | --- | --- |
-| Kiếm Gỗ | Bản rộng, đầu tù | Gỗ mật | 1.0 |
-| Kiếm Tre | Mảnh, đốt sáng, chuôi quấn | Tre xanh vàng | 1.0 |
-| Côn Tre | Thẳng, 3 đốt rõ, hai đầu bọc vải | Tre ngả vàng, vải đất nung giống khăn | ~1.7 |
-| Côn Lim | Thẳng, đầu bọc đồng | Gỗ lim sẫm, đồng xỉn | ~1.7 |
-| Song Đoản Đá Suối | Lưỡi ngắn tam giác, chuôi quấn dây | Đá phiến xám xanh của suối | ~0.45 mỗi con |
-| Đại Đao Mộc | Lưỡi to cong, chuôi dài | Gỗ sẫm, rêu ô-liu ở sống đao | ~1.5, bản gấp đôi |
-| Quạt Sắt | Gập: thanh dẹt. Xòe: rẻ quạt 7 nan | Sắt sẫm, giấy ngà, viền ngọc giống dấu cổng | ~0.8 |
+| Kiếm | Lưỡi thẳng, đầu tù, chắn khối | 1.0 (32 px) | Gỗ mật · tre xanh có đốt · tre vàng kim, chuôi đỏ |
+| Côn | Thẳng, hai đầu bọc | ~1.7 (54 px) | Tre bọc vải màu khăn · gỗ lim bọc đồng · sắt sẫm có vạch sét xanh |
+| Song đao | Lưỡi cong nhẹ, chắn tròn, cầm mỗi tay một thanh | ~0.7 (22 px) mỗi thanh | Đá phiến suối · thép sáng chắn đồng · thép sẫm lưỡi đỏ |
+| Thương | Cán dài, cổ, mũi hình lá | ~1.8 (58 px) | Tre mũi đá · gỗ mũi thép tua đỏ · rễ cây quấn dây leo, mũi ngọc |
+| Đại đao | Cán dài, lưỡi rộng sống thẳng, lưỡi cong | ~1.5 (46 px), bản gấp đôi | Gỗ sẫm sống rêu · thép · hổ phách |
+| Liềm | Cán ngắn, lưỡi vuông góc cong vào trong | ~0.6 (18 px) | Sắt gỉ · thép · tím bào tử có chấm vàng |
 
-Màu lấy từ bảng của Rừng Bờ Suối để vũ khí ăn khớp với map: tre, đá phiến, rêu ô-liu, gỗ ấm, ngọc. Viền vũ khí đậm hơn thân một bậc để đọc được khi vung nhanh.
+Màu lấy từ bảng của Rừng Bờ Suối: tre, đá phiến, rêu ô-liu, gỗ ấm, ngọc, đồng. Món Hiếm thêm điểm nhấn màu của hiệu ứng (vạch sét, lưỡi đỏ, dây leo, chấm bào tử) và vệt chém cùng màu đó.
 
-Pose thân cần thêm: `thrust` (Song đoản nhát 3), có thể dùng cho thương sau này. Quạt sắt cần biến thể ảnh xòe/gập, tức 2 ảnh.
+Pose thân cần thêm: `thrust` (Thương, nhát 4 Song đao có thể dùng chung).
+
+### 6.1 Mô hình bản 2 (đã duyệt 2026-12-01)
+
+![Mô hình vũ khí bản 2](../../art/concepts/weapons_v2.png)
+
+- Ảnh: [art/concepts/weapons_v2.png](../../art/concepts/weapons_v2.png). Dựng lại: `godot --path . --script res://art/concepts/render_weapon_concepts.gd` (cần renderer đồ họa, không chạy `--headless`). Bản 1 đã thay bằng bản 2.
+- Mỗi hàng một loại: ô trái là bộ đòn và tư thế đứng, ba ô phải là ba món theo phẩm chất. Mỗi ô có ảnh rời 1× và phóng to, Ninja đang chém với vệt màu của món, món Hiếm có thêm hạt màu hiệu ứng.
+- Ảnh rời vẽ bằng mã trong [art/weapon_art.gd](../../art/weapon_art.gd): món cùng loại dùng chung một hàm vẽ, khác bảng màu và điểm nhấn. 1 px ảnh = 1 px trong game. Dùng làm hình tạm cho W2+ trước khi có atlas vẽ tay.
+- Tay cầm còn tạm: vũ khí vẽ đè lên tay vì atlas chưa có lớp "tay trước" (ADR-0003).
+
+Điểm cần duyệt:
+
+| Món | Hỏi |
+| --- | --- |
+| Song đao | Lưỡi 15 px cong nhẹ đã đủ khác kiếm chưa? |
+| Thương | Mũi lá 10 px có đủ đọc? Tua đỏ ở Thương Sắt có giữ không? |
+| Liềm | Lưỡi to so với cán có ổn không? Cầm một liềm hay hai? |
+| Đại đao | Lưỡi đã sửa thành sống thẳng, lưỡi cong. Đúng hướng chưa? |
+| Món Hiếm | Tên, màu điểm nhấn và hiệu ứng (bảng trong weapon-quality.md) |
 
 ## 7. Thay đổi mã cần làm
 

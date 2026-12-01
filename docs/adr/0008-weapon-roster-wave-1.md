@@ -1,26 +1,28 @@
-# ADR-0008: Vũ khí đợt 1: Côn và Song đoản
+# ADR-0008: Sáu loại vũ khí, mỗi loại một bộ đòn
 
-- **Trạng thái:** Đề xuất, chờ chủ dự án chốt
-- **Ngày:** 2026-12-01
-- **Liên quan:** [design/weapons.md](../design/weapons.md) mục 3–4
+- **Trạng thái:** Chấp nhận (mô hình bản 2 duyệt 2026-12-01; câu hỏi 2–4 còn mở)
+- **Ngày:** 2026-12-01 (sửa theo góp ý mô hình bản 1)
+- **Liên quan:** [design/weapons.md](../design/weapons.md) mục 3–4 và 6.1, [design/weapon-quality.md](../design/weapon-quality.md), ADR-0011
 
 ## Bối cảnh
 
-Kiếm là mốc cân bằng. Cần thêm vũ khí có cảm giác đánh khác rõ mà không tốn nhiều công vẽ.
+Bản đề xuất đầu có Côn, Song đoản, Đại đao, Quạt sắt. Chủ dự án duyệt mô hình bản 1 và yêu cầu: Song đoản thành Song đao, thêm Thương và Liềm, bỏ Quạt sắt. Kiếm Gỗ và Kiếm Tre cùng là "kiếm", Côn Tre và Côn Lim cùng là "côn": cùng loại thì cùng bộ đòn.
 
-## Quyết định đề xuất
+## Quyết định
 
-- Đợt 1: **Côn** (tầm xa, đẩy lùi, chậm) và **Song đoản** (nhanh, tầm ngắn, chuỗi 3 nhát).
-- Đợt 2: Đại đao (phá giáp) và Quạt sắt (phản đòn) khi map có quái giáp hoặc quái đánh nhanh nhiều hơn.
-- Bỏ: Thương (trùng Côn), Liềm xích (khó diễn bằng 1 ảnh), cung làm đòn thường (trùng Phi Tiêu).
-- Luật cân bằng ở design/weapons.md mục 4.3 phải giữ cho mọi vũ khí mới.
+- Sáu loại: **Kiếm, Côn, Song đao, Thương, Đại đao, Liềm**. Mỗi loại một `WeaponProfile` (chuỗi đòn, vùng đánh, hình vệt, `skill_scale`).
+- Mỗi loại có ít nhất ba món: Thường, Tốt, Hiếm. Món chỉ khác công, màu vệt, bảng màu ảnh và hiệu ứng đặc biệt (ADR-0011).
+- Thứ tự làm: Côn (W2), Song đao (W3), Thương (W5), Liềm (W6), Đại đao (W7). Côn trước vì chỉ đổi số và một ảnh.
+- Bỏ: Quạt sắt, Liềm xích, cung làm đòn thường.
+- Luật cân bằng ở design/weapons.md mục 4.3 phải giữ cho mọi loại mới.
 
 ## Câu hỏi mở
 
-1. Đổi Côn thành Thương (đâm thay vì quét)?
-2. Có giới hạn loại vũ khí theo nhân vật không?
+1. Duyệt hình dáng trong mô hình bản 2 (bảng ở weapons.md mục 6.1).
+2. Liềm cầm một hay hai?
 3. Nơi lấy vũ khí: quái rơi, rương, hay rèn ở làng?
+4. Có giới hạn loại vũ khí theo nhân vật không (ADR-0004)?
 
 ## Hệ quả
 
-Mỗi món mới thêm vào `ItemDB`, có profile riêng và check cân bằng trong smoke test.
+Mỗi món mới thêm vào `ItemDB`, trỏ tới profile của loại, có check cân bằng trong smoke test. Cần pose thân `thrust` cho Thương.

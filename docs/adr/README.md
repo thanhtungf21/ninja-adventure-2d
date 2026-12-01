@@ -23,7 +23,8 @@ Mỗi ADR ghi **một** quyết định: bối cảnh, lựa chọn, hệ quả.
 | [0005](0005-skill-scale-per-weapon.md) | Hệ số kỹ năng theo vũ khí | Đã làm |
 | [0006](0006-per-entity-hitstop.md) | Hitstop theo từng đối tượng, không dừng cả game | Đã làm |
 | [0007](0007-save-versioning-migration.md) | Lưu game có phiên bản và hàm chuyển đổi | Đề xuất |
-| [0008](0008-weapon-roster-wave-1.md) | Vũ khí đợt 1: Côn và Song đoản | Đề xuất |
+| [0008](0008-weapon-roster-wave-1.md) | Sáu loại vũ khí, mỗi loại một bộ đòn | Chấp nhận |
+| [0011](0011-weapon-quality-and-effects.md) | Phẩm chất và hiệu ứng đặc biệt cố định theo món | Chấp nhận (A) |
 | [0009](0009-combo-chains.md) | Chuỗi đòn theo lần bấm, cho mọi vũ khí | Đã làm |
 | [0010](0010-hit-feedback-material-particles.md) | Hiệu ứng trúng đòn: tia, hạt theo vật liệu, số sát thương | Đã làm |
 

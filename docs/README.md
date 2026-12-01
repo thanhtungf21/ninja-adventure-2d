@@ -23,6 +23,7 @@ Tài liệu chia theo **loại**, để biết sửa ở đâu khi mở rộng.
 - [Kho đồ, trang bị, bản đồ, kỹ năng, quái](design/inventory-skills-enemies.md)
 - [Nhân vật, trang phục, đổi trang bị](design/characters-equipment.md)
 - [Vũ khí: loại, thông số, hoạt cảnh, cân bằng](design/weapons.md)
+- [Phẩm chất vũ khí và hiệu ứng đặc biệt](design/weapon-quality.md)
 - [Cảm giác đánh: chuỗi đòn, hitstop, hiệu ứng trúng đòn](design/combat-feel.md)
 
 **Quyết định** — [danh sách ADR](adr/README.md)

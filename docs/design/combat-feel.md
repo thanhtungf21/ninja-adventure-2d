@@ -58,11 +58,15 @@ Kiểm: (10 + 10 + 13) / (0.28 + 0.26 + 0.38) = 33 / 0.92 ≈ **35.9**, gần b�
 
 **Côn (2 bước):** 1 quét ngang (thông số Côn trong weapons.md), 2 quét vòng qua đầu, vùng phủ cả sau lưng 30 px, ×1.2, đẩy 300/−130, khựng 0.07.
 
-**Song đoản (3 bước):** như weapons.md mục 3.4: tay trước, tay sau, đâm đôi ×1.25.
+**Song đao (4 bước):** như weapons.md mục 3.4: tay trước, tay sau, tay trước, chém chéo hai đao ×1.3.
+
+**Thương (2 bước):** đâm, đâm xoáy ×1.3.
+
+**Liềm (2 bước):** móc, giật về ×1.2 kéo quái lại gần.
 
 **Đại đao (1 bước):** không chuỗi. Sức nặng nằm ở một nhát.
 
-**Quạt sắt (2 bước):** 1 quét quạt, 2 xòe quạt đẩy (vùng rộng 60×56, đẩy 220/−60, ×1.0). Đòn sau phản đòn luôn là bước 2 và ×2.
+(Quạt sắt đã bỏ khỏi danh sách vũ khí ngày 2026-12-01.)
 
 ### 2.3 Chống khóa chết quái
 
