@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/staff.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ironwood_staff"
+display_name = "Côn Lim"
+description = "Gỗ lim nặng bọc đồng hai đầu. Quét rộng, đẩy quái ra xa."
+kind = 0
+slot = 1
+rarity = 1
+attack = 12
+stack_max = 1
+color = Color(0.69, 0.54, 0.29, 1)
+weapon = ExtResource("2")

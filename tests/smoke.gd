@@ -9,6 +9,9 @@ const POTION := preload("res://items/data/small_potion.tres")
 const SHARD := preload("res://items/data/bark_shard.tres")
 const BAMBOO := preload("res://items/data/bamboo_sword.tres")
 const WOODEN := preload("res://items/data/wooden_sword.tres")
+const STAFF := preload("res://items/data/bamboo_staff.tres")
+const IRONWOOD := preload("res://items/data/ironwood_staff.tres")
+const ActorArt := preload("res://art/actor_art.gd")
 
 var world: Node2D
 var ninja: Ninja
@@ -31,6 +34,7 @@ func run() -> void:
 	await test_basics()
 	await test_weapon_profile()
 	await test_combo()
+	await test_staff()
 	await test_game_feel()
 	await test_impact_fx()
 	await test_mushroom_interrupt()
@@ -119,6 +123,7 @@ func test_weapon_profile() -> void:
 		chain_damage += 10.0 * step.damage_mult
 		chain_time += step.attack_time
 	check(absf(chain_damage / chain_time - 10.0 / 0.28) < 1.5, "sword chain DPS stays near single swing (%.1f)" % (chain_damage / chain_time))
+	check_balance(sword, "sword", WOODEN.attack)
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, null)
 	check(ninja.weapon_profile == Ninja.UNARMED, "empty weapon slot falls back to unarmed")
 	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
@@ -174,6 +179,62 @@ func test_combo() -> void:
 	ninja._begin(Ninja.Action.HURT, 0.01)
 	check(ninja.combo_timer == 0.0 and ninja.combo_next == 0, "getting hit breaks the chain")
 	await frames(3)
+
+
+## Balance rules from docs/design/weapons.md 4.3, checked for every weapon profile.
+## `weapon_attack` is the common-quality item's attack bonus for that type.
+func check_balance(profile: WeaponProfile, label: String, weapon_attack: int) -> void:
+	var sword := WOODEN.weapon
+	var chain_dps := func(p: WeaponProfile, attack: float) -> float:
+		var damage := 0.0
+		var time := 0.0
+		for step in p.steps:
+			damage += roundi(attack * step.damage_mult)
+			time += step.attack_time
+		return damage / time
+	var attack := 5.0 + weapon_attack
+	var ratio: float = chain_dps.call(profile, attack) / chain_dps.call(sword, 10.0)
+	check(ratio >= 0.8 and ratio <= 1.35, "%s chain DPS is 0.8–1.35× sword (%.2f)" % [label, ratio])
+	var first := profile.step(0)
+	check(first.active_from < 0.30, "%s can interrupt a beetle wind-up" % label)
+	var edge := first.reach + first.hitbox_size.x / 2.0
+	if edge > 90.0:
+		check(first.attack_time - first.active_to >= 0.15, "%s long reach pays with ≥0.15s recovery" % label)
+	var whirl := roundi(attack * profile.skill_scale * 1.5)
+	check(whirl >= 13 and whirl <= 18, "%s keeps Chém Xoáy at 13–18 (%d)" % [label, whirl])
+
+
+func test_staff() -> void:
+	var profile := STAFF.weapon
+	check(profile != null and IRONWOOD.weapon == profile, "both staffs share the staff profile")
+	check(profile.type == WeaponProfile.Type.STAFF and profile.steps.size() == 2, "staff has a 2-step chain")
+	check(ItemDB.find("bamboo_staff") == STAFF and ItemDB.find("ironwood_staff") == IRONWOOD, "staffs are in ItemDB for saves")
+	check_balance(profile, "staff", STAFF.attack)
+	check(ActorArt.uses_loose_sprite(STAFF) and not ActorArt.uses_loose_sprite(WOODEN), "staff draws a loose sprite, swords keep the atlas")
+
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, STAFF)
+	check(ninja.weapon_profile == profile and ninja.stats.attack == 12, "Côn Tre gives 12 attack")
+	ninja.facing = 1.0
+	ninja._start_attack()
+	var box := ninja.attack_box
+	check(box.shape.size == Vector2(112, 36) and is_equal_approx(box.collider.position.x + box.shape.size.x / 2.0, 102.0), "staff sweep reaches 102 px")
+	ninja._end_action()
+	ninja.combo_timer = 0.2
+	ninja.combo_next = 1
+	ninja._start_attack()
+	var back := box.collider.position.x - box.shape.size.x / 2.0
+	check(back <= -29.0 and ninja.is_finisher() and box.damage == roundi(12 * 1.2), "overhead sweep covers behind and deals ×1.2")
+	ninja._end_action()
+	ninja._break_combo()
+	var level := SkillLevel.new()
+	level.multiplier = 1.5
+	check(ninja.skill_damage(level) == roundi(12 * 0.95 * 1.5), "staff skill scale 0.95")
+
+	var saved := ninja.equipment.to_save()
+	ninja.equipment.load_save(saved)
+	check(ninja.equipment.get_item(ItemData.Slot.WEAPON) == STAFF, "equipped staff survives save and load")
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
+	await frames(2)
 
 
 func test_game_feel() -> void:
@@ -324,6 +385,7 @@ func test_items_and_stats() -> void:
 	await frames(2)
 	var boots_drop := find_pickup(BOOTS)
 	check(boots_drop != null, "second mushroom drops Giày Cỏ")
+	check(find_pickup(STAFF) != null or ninja.inventory.count_of(STAFF) > 0, "second mushroom drops Côn Tre")
 	await settle(boots_drop.position + Vector2(0, 16))
 	await frames(2)
 	ninja.use_item(bag_index(BOOTS))

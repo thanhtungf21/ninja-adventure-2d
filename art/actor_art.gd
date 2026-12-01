@@ -2,6 +2,7 @@ extends RefCounted
 ## Sprite regions and attachment points for the painted forest actors.
 
 const ATLAS := preload("res://art/forest_actors.png")
+const WeaponArt := preload("res://art/weapon_art.gd")
 
 # Each frame has a source rectangle, foot pivot and optional sword clipping polygon.
 const FRAMES := {
@@ -29,6 +30,16 @@ const FRAMES := {
 		Vector2(858, 641), Vector2(823, 639), Vector2(827, 615),
 	]],
 	&"dash": [Rect2(973, 542, 244, 183), Vector2(1100, 728), []],
+}
+## Hand position on the atlas and weapon angle (radians, 0 = pointing forward) for poses
+## that show a weapon. Loose weapon sprites (art/weapon_art.gd) are placed here; poses
+## missing from this table hide the weapon, as the painted sword does.
+const GRIPS := {
+	&"idle": [Vector2(208, 296), -0.42],
+	&"jump": [Vector2(735, 242), 2.30],
+	&"wind": [Vector2(137, 610), -2.51],
+	&"slash": [Vector2(512, 670), -0.24],
+	&"guard": [Vector2(840, 643), -1.24],
 }
 const MUSHROOM_IDLE := Rect2(54, 946, 217, 159)
 const MUSHROOM_READY := Rect2(355, 1001, 224, 103)
@@ -65,10 +76,11 @@ static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: flo
 	var pivot: Vector2 = frame[1]
 	var sword: PackedVector2Array = PackedVector2Array(frame[2])
 	var weapon := equipment.get_item(ItemData.Slot.WEAPON)
+	var loose := uses_loose_sprite(weapon)
 	var compression := 0.68 if crouched and pose_key != &"crouch" else 1.0
 	var visual_scale := factor * scale / 2.0
 	canvas.draw_set_transform(origin + offset, angle, Vector2(visual_scale * face, visual_scale * compression))
-	if weapon == null and not sword.is_empty():
+	if (weapon == null or loose) and not sword.is_empty():
 		var bounds := PackedVector2Array([
 			region.position, Vector2(region.end.x, region.position.y), region.end,
 			Vector2(region.position.x, region.end.y),
@@ -79,6 +91,13 @@ static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: flo
 		canvas.draw_texture_rect_region(ATLAS, Rect2(region.position - pivot, region.size), region)
 		if weapon != null and weapon.id == &"bamboo_sword" and not sword.is_empty():
 			draw_patch(canvas, sword, pivot, Color("#adaf86") * Color(0.91, 1.45, 1.08, 1.0))
+
+	if loose and GRIPS.has(pose_key):
+		var grip: Vector2 = GRIPS[pose_key][0]
+		var local := (grip - pivot) * Vector2(visual_scale * face, visual_scale * compression)
+		var hand := origin + offset + local.rotated(angle)
+		WeaponArt.draw(canvas, weapon.id, hand, GRIPS[pose_key][1] + angle * face, scale / 2.0, face)
+		canvas.draw_set_transform(origin + offset, angle, Vector2(visual_scale * face, visual_scale * compression))
 
 	var boots := equipment.get_item(ItemData.Slot.BOOTS)
 	if boots != null:
@@ -93,6 +112,11 @@ static func ninja(canvas: CanvasItem, face: float, pose: StringName, stride: flo
 	if hat != null:
 		draw_hat(canvas, hat.color, region, pivot, pose_key)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## True for weapons drawn as a loose sprite in the hand instead of the sword painted into the atlas.
+static func uses_loose_sprite(weapon: ItemData) -> bool:
+	return weapon != null and weapon.weapon != null and weapon.weapon.type != WeaponProfile.Type.SWORD and weapon.weapon.type != WeaponProfile.Type.UNARMED
 
 
 static func draw_patch(canvas: CanvasItem, source: PackedVector2Array, pivot: Vector2, tint: Color) -> void:

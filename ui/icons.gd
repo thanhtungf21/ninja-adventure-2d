@@ -1,6 +1,9 @@
 extends RefCounted
 ## Compact glyphs shared by the HUD, menu, map and pickups.
 
+const ActorArt := preload("res://art/actor_art.gd")
+const WeaponArt := preload("res://art/weapon_art.gd")
+
 const PIXELS := {
 	&"left": [
 		".....##.....",
@@ -253,6 +256,9 @@ static func skill(canvas: CanvasItem, data: SkillData, rect: Rect2, color: Color
 
 
 static func item(canvas: CanvasItem, data: ItemData, rect: Rect2) -> void:
+	if ActorArt.uses_loose_sprite(data):
+		weapon_sprite(canvas, data.id, rect)
+		return
 	var id := &"shard"
 	match data.slot:
 		ItemData.Slot.WEAPON: id = &"bamboo" if data.id == &"bamboo_sword" else &"wood"
@@ -263,3 +269,15 @@ static func item(canvas: CanvasItem, data: ItemData, rect: Rect2) -> void:
 			if data.kind == ItemData.Kind.CONSUMABLE:
 				id = &"potion"
 	draw(canvas, id, rect, data.color, true)
+
+
+## The weapon's own in-hand sprite, laid diagonally to fill the slot, so icon and hand match.
+static func weapon_sprite(canvas: CanvasItem, id: StringName, rect: Rect2) -> void:
+	var data := WeaponArt.sprite(id)
+	var size: Vector2 = data.size
+	var fit := maxf(1.0, floorf(rect.size.length() * 0.92 / size.x))
+	if size.x * fit > rect.size.length() * 0.92:
+		fit = rect.size.length() * 0.92 / size.x
+	canvas.draw_set_transform(rect.get_center(), -PI / 4.0, Vector2(fit, fit))
+	canvas.draw_texture(data.texture, -size / 2.0)
+	canvas.draw_set_transform(Vector2.ZERO)

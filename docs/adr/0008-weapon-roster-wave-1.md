@@ -16,6 +16,12 @@ Bản đề xuất đầu có Côn, Song đoản, Đại đao, Quạt sắt. Ch�
 - Bỏ: Quạt sắt, Liềm xích, cung làm đòn thường.
 - Luật cân bằng ở design/weapons.md mục 4.3 phải giữ cho mọi loại mới.
 
+## Ghi chú triển khai
+
+- W2 (Côn) xong 2026-12-01: `items/data/profiles/staff.tres`, Côn Tre (Nấm thứ hai rơi), Côn Lim (Bọ gác cổng rơi). Nơi rơi là mặc định tạm, đổi được khi chốt câu hỏi 3.
+- Vũ khí không phải kiếm dùng ảnh rời của `art/weapon_art.gd`, đặt tại `ActorArt.GRIPS` (idle, jump, wind, slash, guard); các pose khác ẩn vũ khí như kiếm trong atlas. Ảnh đè lên tay cho tới khi có lớp "tay trước" (ADR-0003).
+- Luật cân bằng mục 4.3 được kiểm trong smoke test (`check_balance`) cho từng profile.
+
 ## Câu hỏi mở
 
 1. Duyệt hình dáng trong mô hình bản 2 (bảng ở weapons.md mục 6.1).

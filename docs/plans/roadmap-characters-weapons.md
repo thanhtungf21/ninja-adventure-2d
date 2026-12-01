@@ -12,7 +12,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | --- | --- | --- | --- | --- |
 | W0 | `WeaponProfile`, Kiếm Gỗ/Tre dùng profile bằng hằng cũ (ADR-0002) | — | Smoke test; cảm giác đánh không đổi | ✅ `d192c8e` |
 | W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ `25d9834` |
-| W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | Hạ Nấm không bị chạm; đánh hụt Bọ thì bị húc | ⏸ |
+| W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | `test_staff`, `check_balance`; ảnh chụp trong bản chạy | ✅ |
 | W3 | Song đao: chuỗi 4 nhát, cầm hai tay | F2, ADR-0008 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ⏸ |
 | W4 | Atlas tách vũ khí + `swing_keys` (= C3) | Atlas mới, ADR-0003 | Ảnh chụp từng vũ khí, hai hướng | ⏸ |
 | W5 | Thương + pose `thrust` | W1, ADR-0008 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
@@ -53,4 +53,5 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 - 2026-12-01: W0 xong (`d192c8e`). W1 xong: `skill_scale`, hitstop theo đối tượng, rung khi hạ quái, `art/slash_fx.gd`, `attack_buffer`. Tách tài liệu thành product / design / adr / plans / reviews / research.
 - 2026-12-01: F1 (hiệu ứng trúng đòn, phương án B) và F2 (chuỗi đòn, phương án A) xong. Chụp kiểm trong bản chạy, chỉnh cỡ hạt/tia và vị trí số.
 - 2026-12-01: Mô hình vũ khí bản 1 (`art/concepts/weapons_v1.png`, `art/weapon_art.gd`), chờ duyệt trước F3/W2.
+- 2026-12-01: W2 xong: `staff.tres` (2 nhát), Côn Tre (Nấm thứ hai rơi) và Côn Lim (Bọ gác cổng rơi), vũ khí không phải kiếm vẽ bằng ảnh rời tại điểm nắm (`ActorArt.GRIPS`), icon túi dùng chính ảnh đó. Smoke test kiểm luật cân bằng cho từng profile.
 - 2026-12-01: Mô hình bản 2 theo góp ý: Song đao, Thương, Đại đao, Liềm, bỏ Quạt sắt; 18 món theo 3 phẩm chất (`art/concepts/weapons_v2.png`). Thêm thiết kế phẩm chất và hiệu ứng (weapon-quality.md, ADR-0011).

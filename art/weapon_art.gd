@@ -1,7 +1,8 @@
 extends RefCounted
 ## Loose weapon sprites painted in code, one pixel = one world pixel at in-game scale.
 ## Each sprite faces right with its grip point recorded, so a pose can place and
-## rotate it (see docs/adr/0003-layered-actor-sprites.md). Concept stage: awaiting approval.
+## rotate it (see docs/adr/0003-layered-actor-sprites.md). ActorArt draws these in the hand
+## for non-sword weapons until the hand-painted atlas exists; the concept sheet uses them too.
 ## Items of the same type share a painter and differ only in palette and accents.
 
 const OUTLINE := Color("#21180f")

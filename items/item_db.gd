@@ -5,6 +5,8 @@ extends RefCounted
 const ITEMS: Array[ItemData] = [
 	preload("res://items/data/wooden_sword.tres"),
 	preload("res://items/data/bamboo_sword.tres"),
+	preload("res://items/data/bamboo_staff.tres"),
+	preload("res://items/data/ironwood_staff.tres"),
 	preload("res://items/data/cloth_hat.tres"),
 	preload("res://items/data/cloth_armor.tres"),
 	preload("res://items/data/grass_boots.tres"),

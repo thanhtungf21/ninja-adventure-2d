@@ -12,6 +12,8 @@ const BAMBOO_SWORD := preload("res://items/data/bamboo_sword.tres")
 const CLOTH_HAT := preload("res://items/data/cloth_hat.tres")
 const CLOTH_ARMOR := preload("res://items/data/cloth_armor.tres")
 const GRASS_BOOTS := preload("res://items/data/grass_boots.tres")
+const BAMBOO_STAFF := preload("res://items/data/bamboo_staff.tres")
+const IRONWOOD_STAFF := preload("res://items/data/ironwood_staff.tres")
 
 const GROUND_Y := 416.0
 const START_X := 110.0
@@ -87,12 +89,12 @@ func _ready() -> void:
 	var first := spawn_enemy(Mushroom.new(MUSHROOM, Vector2(230, GROUND_Y), 185.0, 250.0))
 	first.bonus_drops = [CLOTH_HAT]
 	var second := spawn_enemy(Mushroom.new(MUSHROOM, Vector2(500, GROUND_Y), 460.0, 560.0))
-	second.bonus_drops = [GRASS_BOOTS]
+	second.bonus_drops = [GRASS_BOOTS, BAMBOO_STAFF]
 	quest_beetle = spawn_enemy(Beetle.new(BEETLE, Vector2(650, GROUND_Y), 610.0, 751.0))
 	quest_beetle.drops_quest = true
 	quest_beetle.bonus_drops = [BAMBOO_SWORD]
 	guard_beetle = spawn_enemy(Beetle.new(BEETLE, Vector2(1245, GROUND_Y), 1190.0, 1300.0))
-	guard_beetle.bonus_drops = [CLOTH_ARMOR]
+	guard_beetle.bonus_drops = [CLOTH_ARMOR, IRONWOOD_STAFF]
 
 	camera = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS

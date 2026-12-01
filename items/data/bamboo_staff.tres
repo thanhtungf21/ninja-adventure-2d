@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/staff.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bamboo_staff"
+display_name = "Côn Tre"
+description = "Côn tre ba đốt, quét rộng và đẩy quái ra xa. Chậm hơn kiếm."
+kind = 0
+slot = 1
+rarity = 0
+attack = 7
+stack_max = 1
+color = Color(0.79, 0.7, 0.35, 1)
+weapon = ExtResource("2")

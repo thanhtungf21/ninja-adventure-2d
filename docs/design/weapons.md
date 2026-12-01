@@ -308,7 +308,7 @@ Pose thân cần thêm: `thrust` (Thương, nhát 4 Song đao có thể dùng ch
 | `parry_window`, `parry_mana`, `block_push_scale`, `riposte_mult` | như trên | `Ninja` đọc từ profile thay cho hằng `PARRY_*` |
 | ✅ Hitstop + rung màn | `demo/ninja.gd`, `enemies/enemy.gd`, `demo/forest.gd` (camera), `combat/game_feel.gd` | Dùng chung mọi vũ khí. Xem [ADR-0006](../adr/0006-per-entity-hitstop.md) |
 | Một phần ✅ `sweep_shape` (ARC, LONG_ARC, STAB, CHOP) vẽ trong `art/slash_fx.gd`. Còn `swing_keys` | `items/weapon_profile.gd`, `art/slash_fx.gd` | Vệt làm được trước khi có atlas tách vũ khí |
-| Loại vũ khí: thêm `STAFF`, `DAGGERS`, `GREATBLADE`, `FAN` vào `WeaponProfile.Type` | `items/weapon_profile.gd` | Thêm khi làm món tương ứng |
+| Loại vũ khí trong `WeaponProfile.Type`: ✅ `STAFF`; thêm `SABERS`, `SPEAR`, `GLAIVE`, `SICKLE` khi làm | `items/weapon_profile.gd` | Thêm khi làm món tương ứng |
 | Món mới + `ItemDB` + nơi rơi đồ | `items/data/`, `items/item_db.gd`, `enemies/data/` | Giữ ID ổn định cho save |
 
 ## 8. Lộ trình và câu hỏi mở
