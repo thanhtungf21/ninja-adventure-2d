@@ -68,7 +68,8 @@ static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: Strin
 		&"dash":
 			factor = 0.365
 			offset.y = -5
-		&"slash":
+		&"slash", &"thrust":
+			pose_key = &"slash"
 			factor = 0.306
 
 	var frame: Array = FRAMES[pose_key]
