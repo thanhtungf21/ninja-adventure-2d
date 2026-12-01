@@ -616,8 +616,9 @@ func _draw() -> void:
 	var drawn_weapon := swing_item if action == Action.ATTACK and not finished else equipment.get_item(ItemData.Slot.WEAPON)
 	var wall_angle := -traversal.direction * PI / 2.0 if traversal.mode == RiverTraversal.Mode.WALL_RUN else 0.0
 	var breath := (1.0 - cos(breath_time / 2.5 * TAU)) * 0.5
+	var grounded_run := traversal.mode == RiverTraversal.Mode.DRY and is_on_floor() and not crouching and action == Action.NONE
 	ActorArt.ninja(self, drawn_weapon, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
-		visual_pose(), 0.0, equipment, crouching, 2.0, lunge, wall_angle, breath, run_phase)
+		visual_pose(), 0.0, equipment, crouching, 2.0, lunge, wall_angle, breath, run_phase, grounded_run)
 
 	if not finished and (blocking or block_flash > 0.0 or parry_flash > 0.0):
 		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y

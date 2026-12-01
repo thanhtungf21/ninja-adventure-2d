@@ -29,7 +29,7 @@ static var _body_patches := {}
 
 static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: StringName, stride: float,
 		equipment: Equipment, crouched := false, scale := 2.0, origin := Vector2.ZERO,
-		body_angle := 0.0, breath := 0.0, run_phase := -1.0) -> void:
+		body_angle := 0.0, breath := 0.0, run_phase := -1.0, grounded_run := false) -> void:
 	var pose_key := pose
 	var angle := 0.0
 	var offset := Vector2.ZERO
@@ -70,7 +70,10 @@ static func ninja(canvas: CanvasItem, weapon: ItemData, face: float, pose: Strin
 	var armor := equipment.get_item(ItemData.Slot.ARMOR)
 	var boots := equipment.get_item(ItemData.Slot.BOOTS)
 	if pose == &"run" and run_phase >= 0.0:
-		RunCycle.draw(canvas, body, hat_style, run_phase, armor, boots)
+		if grounded_run:
+			RunCycle.draw_grounded(canvas, body, hat_style, run_phase, armor, boots)
+		else:
+			RunCycle.draw(canvas, body, hat_style, run_phase, armor, boots)
 		return
 
 	canvas.draw_set_transform_matrix(body)

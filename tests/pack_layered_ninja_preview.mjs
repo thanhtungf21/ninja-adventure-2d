@@ -71,7 +71,9 @@ function animation(frames, fps) {
   return Buffer.concat(chunks);
 }
 
-const clips = mode === '--forest-motion' ? [
+const clips = mode === '--ground-run' ? [
+  ['run', 'so-sanh-chay.png', 24, 30],
+] : mode === '--forest-motion' ? [
   ['idle', 'dung-yen.png', 30, 12],
   ['run', 'chay.png', 24, 30],
 ] : [
@@ -90,7 +92,7 @@ for (const [motion, name, count, fps] of clips) {
   const frames = files.map((file) => readFrame(join(directory, file)));
   writeFileSync(join(output, name), animation(frames, fps));
 }
-if (mode === '--forest-motion') {
+if (mode === '--forest-motion' || mode === '--ground-run') {
   copyFileSync(join(framesRoot, 'trong-game.png'), join(output, 'trong-game.png'));
 } else {
   copyFileSync(join(framesRoot, 'idle', '000.png'), join(output, 'can-canh.png'));
