@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d02bnc5xmeyw7"]
 
-[ext_resource type="Script" path="res://world/prototype/map_atlas.gd" id="1"]
+[ext_resource type="Script" uid="uid://bib7i7fie7bsc" path="res://world/prototype/map_atlas.gd" id="1"]
 
-[node name="MapAtlas" type="Node2D"]
+[node name="MapAtlas" type="Node2D" unique_id=1424397984]
 script = ExtResource("1")

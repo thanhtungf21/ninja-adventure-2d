@@ -1,14 +1,13 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://dftel6fy3vg2l"]
 
-[ext_resource type="Script" path="res://items/weapon_profile.gd" id="1"]
-[ext_resource type="Script" path="res://items/combo_step.gd" id="2"]
+[ext_resource type="Script" uid="uid://nhwu6ape2gcs" path="res://items/weapon_profile.gd" id="1"]
+[ext_resource type="Script" uid="uid://brq7afne1240e" path="res://items/combo_step.gd" id="2"]
 
 [sub_resource type="Resource" id="step_1"]
 script = ExtResource("2")
 pose = &"thrust"
 attack_time = 0.34
 active_from = 0.08
-active_to = 0.18
 hitbox_size = Vector2(120, 20)
 hitbox_size_low = Vector2(120, 14)
 reach = 60.0
@@ -24,7 +23,7 @@ lunge = 4.0
 script = ExtResource("2")
 pose = &"thrust"
 attack_time = 0.42
-active_from = 0.10
+active_from = 0.1
 active_to = 0.22
 hitbox_size = Vector2(132, 22)
 hitbox_size_low = Vector2(132, 14)

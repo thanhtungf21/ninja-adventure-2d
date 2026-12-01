@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="WeaponProfile" format=3]
+[gd_resource type="Resource" script_class="WeaponProfile" format=3 uid="uid://qcjwmo2pmmio"]
 
-[ext_resource type="Script" path="res://items/weapon_profile.gd" id="1"]
-[ext_resource type="Script" path="res://items/combo_step.gd" id="2"]
+[ext_resource type="Script" uid="uid://nhwu6ape2gcs" path="res://items/weapon_profile.gd" id="1"]
+[ext_resource type="Script" uid="uid://brq7afne1240e" path="res://items/combo_step.gd" id="2"]
 
 [sub_resource type="Resource" id="step_1"]
 script = ExtResource("2")
@@ -12,14 +12,14 @@ hitbox_size = Vector2(90, 48)
 hitbox_size_low = Vector2(90, 26)
 reach = 36.0
 knockback = Vector2(300, -160)
+lock_move = true
+breaks_armor = true
 hitstop = 0.09
 shake = 3.0
 sweep_shape = 3
 sweep_radius = 54.0
 sweep_radius_low = 40.0
 lunge = 6.0
-lock_move = true
-breaks_armor = true
 
 [resource]
 script = ExtResource("1")

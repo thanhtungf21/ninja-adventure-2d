@@ -1,41 +1,40 @@
-[gd_resource type="Resource" script_class="SkillData" format=3]
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bndaysqvictl0"]
 
-[ext_resource type="Script" path="res://skills/skill_data.gd" id="1"]
-[ext_resource type="Script" path="res://skills/skill_level.gd" id="2"]
+[ext_resource type="Script" uid="uid://c54agrehlwyyr" path="res://skills/skill_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://b2s688ig1fm5o" path="res://skills/skill_level.gd" id="2"]
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2")
-power = 0.2
 mana_cost = 25.0
 cooldown = 8.0
-required_level = 1
+power = 0.2
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("2")
-power = 0.22
 mana_cost = 24.0
 cooldown = 7.5
+power = 0.22
 required_level = 2
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("2")
-power = 0.25
 mana_cost = 23.0
 cooldown = 7.0
+power = 0.25
 required_level = 3
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("2")
-power = 0.27
 mana_cost = 22.0
 cooldown = 6.5
+power = 0.27
 required_level = 4
 
 [sub_resource type="Resource" id="level_5"]
 script = ExtResource("2")
-power = 0.3
 mana_cost = 20.0
 cooldown = 6.0
+power = 0.3
 required_level = 5
 
 [resource]
@@ -47,5 +46,4 @@ description = "Tĩnh tâm hồi một phần máu tối đa."
 kind = 3
 duration = 0.4
 color = Color(0.97, 0.55, 0.57, 1)
-unlocked_by_default = true
 levels = Array[ExtResource("2")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])
