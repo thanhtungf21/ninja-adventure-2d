@@ -1,100 +1,415 @@
+class_name Ninja
 extends CharacterBody2D
+## Player character: move, jump, crouch, block, attack and cast up to four skills.
+## Stats come from CharacterStats (base values plus worn equipment).
 
-const SPEED := 245.0
+enum Action { NONE, ATTACK, CAST, DASH, HURT }
+
+## Crouch walking speed as a fraction of the current move speed.
+const CROUCH_FACTOR := 0.37
+const CAST_SPEED_FACTOR := 0.4
+const ACCEL := 1800.0
 const JUMP_SPEED := 420.0
+const JUMP_CUT := 0.5
 const GRAVITY := 1180.0
-const DASH_SPEED := 650.0
-const MAX_HEALTH := 3
+const MAX_FALL := 900.0
+const COYOTE_TIME := 0.10
+const JUMP_BUFFER := 0.12
+
+const STAND_SIZE := Vector2(24, 38)
+const CROUCH_SIZE := Vector2(24, 22)
+
+const ATTACK_TIME := 0.28
+const ATTACK_ACTIVE_FROM := 0.05
+const ATTACK_ACTIVE_TO := 0.18
+const ATTACK_SIZE := Vector2(76, 40)
+const ATTACK_SIZE_LOW := Vector2(76, 22)
+const ATTACK_REACH := 30.0
+
+const HURT_STUN := 0.22
+const HURT_INVULN := 1.0
+## Pressing block this soon before a hit counts as a parry.
+const PARRY_WINDOW := 0.18
+const PARRY_MANA := 10.0
+const BLOCK_PUSH := 160.0
+const PARRY_PUSH := 60.0
+
+const SKILLS: Array[SkillData] = [
+	preload("res://skills/data/wind_dash.tres"),
+	preload("res://skills/data/whirl_slash.tres"),
+	preload("res://skills/data/shuriken.tres"),
+	preload("res://skills/data/spirit_heal.tres"),
+]
+const SKILL_ACTIONS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4"]
+const STARTING_WEAPON := preload("res://items/data/wooden_sword.tres")
+## Projectile spread between stars, in radians.
+const STAR_SPREAD := 0.12
+
 const INK := Color("#162136")
 const CLOTH := Color("#78dfd6")
 const SCARF := Color("#f2ac79")
 
-var health := MAX_HEALTH
+var health: Health
+var caster: SkillCaster
+var stats: CharacterStats
+var inventory: Inventory
+var equipment: Equipment
+var progression: Progression
+var body_shape: RectangleShape2D
+var body_collider: CollisionShape2D
+var hurtbox: Hurtbox
+var attack_box: Hitbox
+var skill_box: Hitbox
+
 var facing := 1.0
-var attack_direction := 1.0
-var swing := 0.0
-var swing_hit := false
-var dash_unlocked := false
-var dash_cooldown := 0.0
-var dash_left := 0.0
-var hurt_time := 0.0
+var action := Action.NONE
+var action_time := 0.0
+var action_length := 0.0
+var action_dir := 1.0
+var current_skill: SkillData
+var current_level: SkillLevel
+var crouching := false
+var blocking := false
+## Seconds since block was pressed; compared with PARRY_WINDOW.
+var block_held := 0.0
+var block_flash := 0.0
+var parry_flash := 0.0
+var invuln := 0.0
+var coyote := 0.0
+var jump_buffer := 0.0
 var finished := false
 var stride := 0.0
 
 
 func _ready() -> void:
 	process_physics_priority = -5
-	var collision := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(24, 38)
-	collision.shape = shape
-	collision.position.y = -19
-	add_child(collision)
+	collision_layer = Layers.PLAYER_BODY
+	collision_mask = Layers.WORLD
+
+	body_shape = RectangleShape2D.new()
+	body_shape.size = STAND_SIZE
+	body_collider = CollisionShape2D.new()
+	body_collider.shape = body_shape
+	body_collider.position.y = -STAND_SIZE.y / 2.0
+	add_child(body_collider)
+
+	health = Health.new(CharacterStats.BASE_HEALTH)
+	add_child(health)
+	caster = SkillCaster.new(SKILLS)
+	add_child(caster)
+	stats = CharacterStats.new()
+	add_child(stats)
+	inventory = Inventory.new()
+	add_child(inventory)
+	equipment = Equipment.new()
+	add_child(equipment)
+	progression = Progression.new()
+	add_child(progression)
+
+	hurtbox = Hurtbox.new(Layers.PLAYER_HURTBOX, Vector2(20, 36), Vector2(0, -18))
+	hurtbox.hit_received.connect(_on_hit)
+	add_child(hurtbox)
+
+	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, ATTACK_SIZE)
+	attack_box.knockback = Vector2(170, -90)
+	attack_box.source = self
+	add_child(attack_box)
+
+	skill_box = Hitbox.new(Layers.ENEMY_HURTBOX)
+	skill_box.knockback = Vector2(220, -140)
+	skill_box.source = self
+	add_child(skill_box)
+
+	equipment.changed.connect(_on_equipment_changed)
+	equipment.set_item(ItemData.Slot.WEAPON, STARTING_WEAPON)
 
 
 func _physics_process(delta: float) -> void:
 	if finished:
 		return
 
-	swing = maxf(0.0, swing - delta)
-	dash_cooldown = maxf(0.0, dash_cooldown - delta)
-	dash_left = maxf(0.0, dash_left - delta)
-	hurt_time = maxf(0.0, hurt_time - delta)
+	invuln = maxf(0.0, invuln - delta)
+	block_flash = maxf(0.0, block_flash - delta)
+	parry_flash = maxf(0.0, parry_flash - delta)
+	caster.tick(delta)
+
 	var direction := Input.get_axis("move_left", "move_right")
-	if direction != 0.0 and dash_left == 0.0:
-		facing = signf(direction)
-	if Input.is_action_just_pressed("attack") and swing == 0.0 and dash_left == 0.0:
-		attack_direction = facing
-		swing = 0.28
-		swing_hit = false
-
-	if Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = -JUMP_SPEED
-	elif not is_on_floor():
-		velocity.y += GRAVITY * delta
-
-	if Input.is_action_just_pressed("dash") and dash_unlocked and dash_cooldown == 0.0:
-		dash_left = 0.24
-		dash_cooldown = 0.80
-		velocity.y = 0.0
-		swing = 0.0
-
-	if dash_left > 0.0:
-		velocity = Vector2(facing * DASH_SPEED, 0.0)
+	var on_floor := is_on_floor()
+	coyote = COYOTE_TIME if on_floor else maxf(0.0, coyote - delta)
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer = JUMP_BUFFER
 	else:
-		velocity.x = move_toward(velocity.x, direction * SPEED, 1800.0 * delta)
+		jump_buffer = maxf(0.0, jump_buffer - delta)
+
+	if action != Action.NONE:
+		action_time += delta
+		if action_time >= action_length:
+			_end_action()
+
+	_update_stance(on_floor)
+
+	if action == Action.NONE and not blocking and direction != 0.0:
+		facing = signf(direction)
+
+	if _can_act():
+		if Input.is_action_just_pressed("attack") and action == Action.NONE:
+			_start_attack()
+		for slot in range(SkillCaster.SLOT_COUNT):
+			if Input.is_action_just_pressed(SKILL_ACTIONS[slot]):
+				cast_slot(slot)
+				break
+
+	_update_jump()
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL)
+
+	match action:
+		Action.DASH:
+			velocity = Vector2(action_dir * current_level.power, 0.0)
+		Action.HURT:
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+		_:
+			velocity.x = move_toward(velocity.x, direction * _move_speed(), ACCEL * delta)
 
 	move_and_slide()
-	if is_on_wall() and dash_left > 0.0:
-		dash_left = 0.0
+	if action == Action.DASH and is_on_wall():
+		_end_action()
 
+	_update_hitboxes()
 	stride += absf(velocity.x) * delta * 0.06
 	queue_redraw()
 
 
-func take_damage() -> void:
-	if hurt_time == 0.0 and dash_left == 0.0 and not finished:
-		health -= 1
-		hurt_time = 1.0
+# --- Stance -----------------------------------------------------------------
+
+func _update_stance(on_floor: bool) -> void:
+	var free := action == Action.NONE or action == Action.ATTACK
+	var want_crouch := Input.is_action_pressed("crouch") and on_floor and free
+	_set_crouching(want_crouch or (crouching and not _can_stand()))
+
+	var want_block := Input.is_action_pressed("block") and on_floor and action == Action.NONE
+	if want_block and not blocking:
+		block_held = 0.0
+	blocking = want_block
+	if blocking:
+		block_held += get_physics_process_delta_time()
 
 
-func can_hit(target: Vector2) -> bool:
-	if swing_hit or swing < 0.10 or swing > 0.23:
+func _set_crouching(value: bool) -> void:
+	if value == crouching:
+		return
+	crouching = value
+	var size := CROUCH_SIZE if crouching else STAND_SIZE
+	body_shape.size = size
+	body_collider.position.y = -size.y / 2.0
+	hurtbox.set_box(Vector2(20, size.y - 2.0), Vector2(0, -size.y / 2.0))
+
+
+func _can_stand() -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	var probe := RectangleShape2D.new()
+	probe.size = Vector2(STAND_SIZE.x - 4.0, STAND_SIZE.y - CROUCH_SIZE.y)
+	query.shape = probe
+	query.transform = Transform2D(0.0, global_position + Vector2(0, -CROUCH_SIZE.y - probe.size.y / 2.0 - 1.0))
+	query.collision_mask = Layers.WORLD
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _move_speed() -> float:
+	if blocking:
+		return 0.0
+	if crouching:
+		return stats.move_speed * CROUCH_FACTOR
+	if action == Action.CAST:
+		return stats.move_speed * CAST_SPEED_FACTOR
+	return stats.move_speed
+
+
+func _can_act() -> bool:
+	return not blocking and (action == Action.NONE or action == Action.ATTACK)
+
+
+func _update_jump() -> void:
+	var can_jump := action == Action.NONE or action == Action.ATTACK
+	if jump_buffer > 0.0 and coyote > 0.0 and can_jump and not blocking:
+		if crouching and not _can_stand():
+			return
+		_set_crouching(false)
+		velocity.y = -JUMP_SPEED
+		jump_buffer = 0.0
+		coyote = 0.0
+	if Input.is_action_just_released("jump") and velocity.y < 0.0:
+		velocity.y *= JUMP_CUT
+
+
+# --- Actions ----------------------------------------------------------------
+
+func _begin(next: Action, length: float) -> void:
+	action = next
+	action_time = 0.0
+	action_length = length
+	action_dir = facing
+	attack_box.active = false
+	skill_box.active = false
+
+
+func _end_action() -> void:
+	action = Action.NONE
+	action_time = 0.0
+	current_skill = null
+	current_level = null
+	attack_box.active = false
+	skill_box.active = false
+
+
+func _start_attack() -> void:
+	_begin(Action.ATTACK, ATTACK_TIME)
+	var size := ATTACK_SIZE_LOW if crouching else ATTACK_SIZE
+	attack_box.set_box(size, Vector2(facing * ATTACK_REACH, -size.y / 2.0))
+
+
+## Tries to use the skill in `slot`. Returns true when it fired.
+func cast_slot(slot: int) -> bool:
+	if not _can_act():
 		return false
-	var offset := target - position
-	return absf(offset.y) < 38.0 and absf(offset.x) < 68.0 and offset.x * attack_direction >= -8.0
+	var skill := caster.get_skill(slot)
+	if skill != null and skill.kind == SkillData.Kind.HEAL and health.current >= health.max_health:
+		caster.fail_flash[slot] = 0.25
+		return false
+	skill = caster.try_cast(slot)
+	if skill == null:
+		return false
+	_perform_skill(skill, caster.current(slot))
+	return true
 
 
-func _draw() -> void:
-	if hurt_time > 0.0 and int(hurt_time * 16) % 2 == 0:
+func skill_damage(data: SkillLevel) -> int:
+	return roundi(stats.attack * data.multiplier) + data.flat
+
+
+func _perform_skill(skill: SkillData, data: SkillLevel) -> void:
+	match skill.kind:
+		SkillData.Kind.DASH:
+			_begin(Action.DASH, skill.duration)
+			_set_crouching(false)
+			velocity.y = 0.0
+		SkillData.Kind.SLASH:
+			_begin(Action.CAST, skill.duration)
+			skill_box.damage = skill_damage(data)
+			skill_box.set_box(skill.hitbox_size * data.area_scale, Vector2(skill.hitbox_offset.x * facing, skill.hitbox_offset.y))
+		SkillData.Kind.PROJECTILE:
+			_begin(Action.CAST, skill.duration)
+			for index in range(data.count):
+				var angle := (index - (data.count - 1) / 2.0) * STAR_SPREAD
+				var star := Shuriken.new(Layers.ENEMY_HURTBOX, data.power, facing, skill_damage(data), angle, data.pierce)
+				star.source = self
+				star.position = position + Vector2(facing * 16.0, -24.0 if not crouching else -12.0)
+				get_parent().add_child(star)
+		SkillData.Kind.HEAL:
+			_begin(Action.CAST, skill.duration)
+			health.heal(maxi(1, roundi(health.max_health * data.power)))
+	current_skill = skill
+	current_level = data
+
+
+func _update_hitboxes() -> void:
+	attack_box.active = action == Action.ATTACK and action_time >= ATTACK_ACTIVE_FROM and action_time < ATTACK_ACTIVE_TO
+	var slashing := action == Action.CAST and current_skill != null and current_skill.kind == SkillData.Kind.SLASH
+	skill_box.active = slashing and action_time >= 0.05 and action_time < action_length - 0.05
+
+
+func is_dashing() -> bool:
+	return action == Action.DASH
+
+
+func has_skill(id: StringName) -> bool:
+	return caster.is_unlocked(id)
+
+
+# --- Items --------------------------------------------------------------------
+
+func _on_equipment_changed() -> void:
+	stats.recalc(equipment)
+	health.set_max(stats.max_health)
+	attack_box.damage = stats.attack
+
+
+## Uses the bag item at `index`. Returns a message for the menu.
+func use_item(index: int) -> String:
+	var item := inventory.item_at(index)
+	if item == null:
+		return ""
+	if item.is_equipment():
+		equipment.equip_from(inventory, index)
+		return "Đã mặc %s" % item.display_name
+	if item.kind == ItemData.Kind.CONSUMABLE:
+		if item.heal > 0 and health.current >= health.max_health:
+			return "Máu đang đầy"
+		health.heal(item.heal)
+		inventory.remove_at(index)
+		return "Đã dùng %s" % item.display_name
+	return "Không dùng được %s" % item.display_name
+
+
+# --- Taking hits --------------------------------------------------------------
+
+func _on_hit(source: Hitbox) -> void:
+	if finished or invuln > 0.0 or action == Action.DASH or health.is_dead():
+		return
+	var push := source.push_direction(self, -facing)
+	# The attacker sits on the side opposite to the push.
+	var from_front := -push == facing
+	if blocking and from_front:
+		var perfect := block_held <= PARRY_WINDOW
+		velocity.x = push * (PARRY_PUSH if perfect else BLOCK_PUSH)
+		if perfect:
+			parry_flash = 0.25
+			caster.restore_mana(PARRY_MANA)
+		else:
+			block_flash = 0.15
+		var attacker := source.source
+		if attacker != null and attacker.has_method("on_blocked"):
+			attacker.on_blocked(perfect)
 		return
 
-	if dash_left > 0.0:
+	health.damage(CharacterStats.mitigate(source.damage, stats.armor))
+	invuln = HURT_INVULN
+	blocking = false
+	_begin(Action.HURT, HURT_STUN)
+	velocity = Vector2(push * source.knockback.x, source.knockback.y)
+
+
+## Puts the ninja back at `spot` with full health and mana.
+func respawn(spot: Vector2) -> void:
+	position = spot
+	velocity = Vector2.ZERO
+	facing = 1.0
+	_end_action()
+	_set_crouching(false)
+	blocking = false
+	invuln = 0.0
+	coyote = 0.0
+	jump_buffer = 0.0
+	health.refill()
+	caster.reset()
+	reset_physics_interpolation()
+
+
+# --- Drawing ------------------------------------------------------------------
+
+func _draw() -> void:
+	if invuln > 0.0 and int(invuln * 16) % 2 == 0:
+		return
+
+	if action == Action.DASH:
 		for index in range(1, 5):
 			var trail_width := float(index) * 14.0
-			var trail_position := Vector2(-facing * trail_width, -25 + index * 3)
-			draw_line(trail_position, trail_position + Vector2(-facing * 18, 0), Color(0.47, 0.88, 0.84, 0.5 / index), 3)
+			var trail_position := Vector2(-action_dir * trail_width, -25 + index * 3)
+			draw_line(trail_position, trail_position + Vector2(-action_dir * 18, 0), Color(0.47, 0.88, 0.84, 0.5 / index), 3)
 
+	# Crouching squashes the body into the lower 22px.
+	var squash := 0.58 if crouching else 1.0
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, squash))
 	var step := sin(stride) * 7.0 if is_on_floor() and absf(velocity.x) > 10.0 else 0.0
 	draw_line(Vector2(-5, -13), Vector2(-5 + step, -1), INK, 7)
 	draw_line(Vector2(5, -13), Vector2(5 - step, -1), INK, 7)
@@ -104,10 +419,36 @@ func _draw() -> void:
 	draw_rect(Rect2(-7, -37, 14, 5), CLOTH)
 	draw_rect(Rect2(facing * 4 - 1, -36, 3, 3), INK)
 	draw_line(Vector2(-facing * 8, -29), Vector2(-facing * (18 + absf(step)), -26), SCARF, 4)
-	draw_line(Vector2(facing * 8, -20), Vector2(facing * 18, -14), INK, 5)
+	if blocking:
+		# Forearm raised as a guard.
+		draw_line(Vector2(facing * 6, -16), Vector2(facing * 14, -32), INK, 5)
+	else:
+		draw_line(Vector2(facing * 8, -20), Vector2(facing * 18, -14), INK, 5)
+	draw_set_transform(Vector2.ZERO)
 
-	if swing > 0.0:
-		draw_set_transform(Vector2(0, -21), 0.0, Vector2(attack_direction, 1))
-		draw_arc(Vector2.ZERO, 49.0, -0.82, 0.73, 20, Color("#fff4ca"), 6.0, true)
-		draw_arc(Vector2.ZERO, 56.0, -0.60, 0.48, 18, SCARF, 2.0, true)
+	if blocking or block_flash > 0.0 or parry_flash > 0.0:
+		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y
+		var guard := Color("#fff4ca") if parry_flash > 0.0 else Color(0.54, 0.91, 0.79, 0.85)
+		var width := 4.0 if parry_flash > 0.0 or block_flash > 0.0 else 2.5
+		var front := 0.0 if facing > 0.0 else PI
+		draw_arc(Vector2(facing * 6, -height / 2.0), height * 0.62, front - 1.1, front + 1.1, 14, guard, width, true)
+
+	if parry_flash > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(-50, -58), "PHẢN ĐÒN", HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color("#ffd79b"))
+
+	if action == Action.ATTACK:
+		var center_y := -11.0 if crouching else -21.0
+		var radius := 34.0 if crouching else 49.0
+		draw_set_transform(Vector2(0, center_y), 0.0, Vector2(action_dir, 1))
+		draw_arc(Vector2.ZERO, radius, -0.82, 0.73, 20, Color("#fff4ca"), 6.0, true)
+		draw_arc(Vector2.ZERO, radius + 7.0, -0.60, 0.48, 18, SCARF, 2.0, true)
 		draw_set_transform(Vector2.ZERO)
+	elif action == Action.CAST and current_skill != null:
+		var progress := action_time / maxf(action_length, 0.01)
+		match current_skill.kind:
+			SkillData.Kind.SLASH:
+				var spin := progress * TAU
+				draw_arc(Vector2(0, -21), 56.0, spin, spin + PI * 1.4, 28, current_skill.color, 5.0, true)
+				draw_arc(Vector2(0, -21), 46.0, spin + PI, spin + PI * 2.2, 22, Color("#fff4ca"), 3.0, true)
+			SkillData.Kind.HEAL:
+				draw_arc(Vector2(0, -20), 18.0 + progress * 16.0, 0.0, TAU, 28, Color(current_skill.color, 1.0 - progress), 3.0, true)
