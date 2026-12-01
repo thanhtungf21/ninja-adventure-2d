@@ -17,8 +17,27 @@ sweep_radius_low = 30.0
 sweep_angle = 20.0
 lunge = 2.0
 
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("2")
+windup_pose = &"slash"
+attack_time = 0.36
+active_from = 0.08
+active_to = 0.18
+hitbox_size = Vector2(72, 44)
+hitbox_size_low = Vector2(72, 24)
+reach = 32.0
+damage_mult = 1.2
+knockback = Vector2(0, -40)
+pull = true
+hitstop = 0.06
+sweep_radius = 42.0
+sweep_radius_low = 32.0
+sweep_offset = Vector2(56, 0)
+sweep_reverse = true
+lunge = -4.0
+
 [resource]
 script = ExtResource("1")
 type = 5
-steps = Array[ExtResource("2")]([SubResource("step_1")])
+steps = Array[ExtResource("2")]([SubResource("step_1"), SubResource("step_2")])
 skill_scale = 1.0

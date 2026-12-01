@@ -12,6 +12,8 @@ enum Phase { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, STUNNED, DEFEATED 
 const GRAVITY := 1180.0
 ## Gives up the chase once the target is this many detect ranges away.
 const CHASE_LEASH := 1.6
+const PULL_DISTANCE := 28.0
+const PULL_TIME := 0.12
 const INK := Color("#142738")
 const GOLD := Color("#ffd79b")
 
@@ -41,6 +43,8 @@ var hitstop := 0.0
 var statuses := StatusEffects.new()
 var launched := false
 var poison_flash := 0.0
+var pull_time_left := 0.0
+var pull_target_x := 0.0
 
 
 func _init(enemy_data: EnemyData, spawn: Vector2, left: float, right: float) -> void:
@@ -124,9 +128,15 @@ func _physics_process(delta: float) -> void:
 					poise_left = data.poise
 				_enter(Phase.CHASE, 0.0)
 
+	var pulling := phase == Phase.HITSTUN and pull_time_left > 0.0
+	if pulling:
+		velocity.x = (pull_target_x - global_position.x) / maxf(pull_time_left, delta)
+		pull_time_left = maxf(0.0, pull_time_left - delta)
 	if statuses.stacks(WeaponEffect.Kind.ROOT) > 0:
 		velocity.x = 0.0
 	move_and_slide()
+	if pulling and pull_time_left <= 0.0:
+		velocity.x = 0.0
 	if launched and is_on_floor() and velocity.y >= 0.0:
 		launched = false
 		status_impact.emit(self, WeaponEffect.Kind.LAUNCH, true)
@@ -160,6 +170,7 @@ func _chase() -> void:
 func _enter(next: Phase, time: float) -> void:
 	phase = next
 	timer = time
+	pull_time_left = 0.0
 	if next != Phase.ATTACK:
 		hitbox.active = false
 
@@ -195,6 +206,8 @@ func _on_hit(source: Hitbox) -> void:
 			attack_wait = data.attack_cooldown
 			if statuses.stacks(WeaponEffect.Kind.STUN) == 0:
 				_enter(Phase.HITSTUN, data.hitstun_time)
+				if source.pull:
+					_start_pull(source)
 			interrupted.emit(self)
 
 	for effect in source.weapon_effects:
@@ -215,6 +228,16 @@ func _on_hit(source: Hitbox) -> void:
 				velocity.y = -effect.power
 				launched = true
 		status_impact.emit(self, effect.kind, false)
+
+
+func _start_pull(source: Hitbox) -> void:
+	var dx := global_position.x - source.global_position.x
+	velocity.x = 0.0
+	if absf(dx) <= PULL_DISTANCE:
+		return
+	pull_target_x = source.global_position.x + signf(dx) * PULL_DISTANCE
+	pull_time_left = PULL_TIME
+	velocity.y = source.knockback.y
 
 
 func _on_status_tick(damage: int, kind: WeaponEffect.Kind) -> void:
