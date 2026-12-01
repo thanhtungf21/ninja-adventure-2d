@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://items/item_data.gd" id="2"]
 [ext_resource type="Resource" path="res://items/data/small_potion.tres" id="item_0"]
 
+[ext_resource type="Resource" path="res://items/data/steel_sabers.tres" id="item_1"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Nấm Lùn"
@@ -31,5 +33,5 @@ hitbox_size = Vector2(34, 22)
 hitbox_offset = Vector2(16, -12)
 hit_colors = PackedColorArray(0.8, 0.36, 0.24, 1, 0.95, 0.86, 0.7, 1, 0.62, 0.22, 0.16, 1)
 xp = 10
-loot_items = Array[ExtResource("2")]([ExtResource("item_0")])
-loot_chances = PackedFloat32Array(0.35)
+loot_items = Array[ExtResource("2")]([ExtResource("item_0"), ExtResource("item_1")])
+loot_chances = PackedFloat32Array(0.35, 0.12)
