@@ -45,9 +45,7 @@ const STARTING_WEAPON := preload("res://items/data/wooden_sword.tres")
 ## Projectile spread between stars, in radians.
 const STAR_SPREAD := 0.12
 
-const INK := Color("#162136")
-const CLOTH := Color("#78dfd6")
-const SCARF := Color("#f2ac79")
+const ActorArt := preload("res://art/actor_art.gd")
 
 var health: Health
 var caster: SkillCaster
@@ -405,26 +403,14 @@ func _draw() -> void:
 		for index in range(1, 5):
 			var trail_width := float(index) * 14.0
 			var trail_position := Vector2(-action_dir * trail_width, -25 + index * 3)
-			draw_line(trail_position, trail_position + Vector2(-action_dir * 18, 0), Color(0.47, 0.88, 0.84, 0.5 / index), 3)
+			var trail_color := Color("#a3ecd0")
+			trail_color.a = 0.86 - index * 0.14
+			draw_line(trail_position, trail_position + Vector2(-action_dir * (22 + index * 3), 0), trail_color, 3)
+			if index <= 2:
+				draw_line(trail_position + Vector2(0, 2), trail_position + Vector2(-action_dir * 17, 2), Color("#e1f7d3"), 1)
 
-	# Crouching squashes the body into the lower 22px.
-	var squash := 0.58 if crouching else 1.0
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, squash))
-	var step := sin(stride) * 7.0 if is_on_floor() and absf(velocity.x) > 10.0 else 0.0
-	draw_line(Vector2(-5, -13), Vector2(-5 + step, -1), INK, 7)
-	draw_line(Vector2(5, -13), Vector2(5 - step, -1), INK, 7)
-	draw_rect(Rect2(-11, -28, 22, 16), INK)
-	draw_rect(Rect2(-8, -24, 16, 4), CLOTH)
-	draw_circle(Vector2(0, -34), 11, INK)
-	draw_rect(Rect2(-7, -37, 14, 5), CLOTH)
-	draw_rect(Rect2(facing * 4 - 1, -36, 3, 3), INK)
-	draw_line(Vector2(-facing * 8, -29), Vector2(-facing * (18 + absf(step)), -26), SCARF, 4)
-	if blocking:
-		# Forearm raised as a guard.
-		draw_line(Vector2(facing * 6, -16), Vector2(facing * 14, -32), INK, 5)
-	else:
-		draw_line(Vector2(facing * 8, -20), Vector2(facing * 18, -14), INK, 5)
-	draw_set_transform(Vector2.ZERO)
+	ActorArt.ninja(self, action_dir if action == Action.ATTACK or action == Action.DASH else facing,
+		visual_pose(), stride, equipment, crouching)
 
 	if blocking or block_flash > 0.0 or parry_flash > 0.0:
 		var height := CROUCH_SIZE.y if crouching else STAND_SIZE.y
@@ -436,12 +422,11 @@ func _draw() -> void:
 	if parry_flash > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(-50, -58), "PHẢN ĐÒN", HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color("#ffd79b"))
 
-	if action == Action.ATTACK:
-		var center_y := -11.0 if crouching else -21.0
+	if action == Action.ATTACK and action_time >= ATTACK_ACTIVE_FROM and action_time < ATTACK_ACTIVE_TO:
+		var center_y := -15.0 if crouching else -29.0
 		var radius := 34.0 if crouching else 49.0
 		draw_set_transform(Vector2(0, center_y), 0.0, Vector2(action_dir, 1))
-		draw_arc(Vector2.ZERO, radius, -0.82, 0.73, 20, Color("#fff4ca"), 6.0, true)
-		draw_arc(Vector2.ZERO, radius + 7.0, -0.60, 0.48, 18, SCARF, 2.0, true)
+		draw_blade_sweep(radius)
 		draw_set_transform(Vector2.ZERO)
 	elif action == Action.CAST and current_skill != null:
 		var progress := action_time / maxf(action_length, 0.01)
@@ -452,3 +437,38 @@ func _draw() -> void:
 				draw_arc(Vector2(0, -21), 46.0, spin + PI, spin + PI * 2.2, 22, Color("#fff4ca"), 3.0, true)
 			SkillData.Kind.HEAL:
 				draw_arc(Vector2(0, -20), 18.0 + progress * 16.0, 0.0, TAU, 28, Color(current_skill.color, 1.0 - progress), 3.0, true)
+
+
+func draw_blade_sweep(radius: float) -> void:
+	var crescent := PackedVector2Array()
+	const STEPS := 20
+	for step in range(STEPS + 1):
+		var angle := lerpf(-1.12, 0.43, float(step) / STEPS)
+		crescent.append((Vector2.from_angle(angle) * radius).round())
+	for step in range(STEPS, -1, -1):
+		var progress := float(step) / STEPS
+		var angle := lerpf(-1.12, 0.43, progress)
+		var thickness := 1.5 + sin(progress * PI) * 8.5
+		crescent.append((Vector2.from_angle(angle) * (radius - thickness)).round())
+	draw_colored_polygon(crescent, Color("#fbebc2"))
+	draw_arc(Vector2(-2, 2), radius - 11, -1.14, -0.46, 8, Color("#dabd8f"), 1.5)
+
+
+func visual_pose() -> StringName:
+	if action == Action.DASH:
+		return &"dash"
+	if action == Action.HURT:
+		return &"hurt"
+	if blocking:
+		return &"guard"
+	if action == Action.ATTACK:
+		if action_time < ATTACK_ACTIVE_FROM:
+			return &"wind"
+		return &"slash" if action_time < ATTACK_ACTIVE_TO else &"recover"
+	if crouching and absf(velocity.x) <= 10.0:
+		return &"crouch"
+	if action == Action.CAST and current_skill != null and current_skill.kind != SkillData.Kind.HEAL:
+		return &"slash"
+	if not is_on_floor():
+		return &"jump" if velocity.y < 0 else &"fall"
+	return &"run" if absf(velocity.x) > 10.0 else &"idle"

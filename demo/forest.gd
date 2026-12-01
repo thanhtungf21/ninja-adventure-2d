@@ -3,6 +3,8 @@ extends Node2D
 
 const Hud := preload("res://demo/hud.gd")
 const GameMenu := preload("res://demo/game_menu.gd")
+const ForestArt := preload("res://art/forest_art.gd")
+const BACKDROP := preload("res://art/bamboo_backdrop.png")
 const MUSHROOM := preload("res://enemies/data/mushroom.tres")
 const BEETLE := preload("res://enemies/data/beetle.tres")
 const SHARD := preload("res://items/data/bark_shard.tres")
@@ -18,10 +20,7 @@ const GAP_START := 850.0
 const GAP_END := 1110.0
 const EXIT_X := 1375.0
 const WORLD_WIDTH := 1540
-const VIEW_WIDTH := 960
-const INK := Color("#142738")
-const MINT := Color("#89e8ca")
-const GOLD := Color("#ffd79b")
+const VIEW_SIZE := Vector2(960, 540)
 const PICKUP_RADIUS := 34.0
 
 const TERRAIN: Array[Rect2] = [
@@ -33,6 +32,7 @@ const TERRAIN: Array[Rect2] = [
 
 const DASH_ID := &"wind_dash"
 const CHECKPOINT_X := 764.0
+const LANTERN_X := 801.0
 
 var ninja: Ninja
 var hud: Hud
@@ -52,6 +52,10 @@ var save_failed := false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var ground_art := Node2D.new()
+	ground_art.draw.connect(draw_ground.bind(ground_art))
+	add_child(ground_art)
 	for piece in TERRAIN:
 		var body := StaticBody2D.new()
 		body.collision_layer = Layers.WORLD
@@ -85,17 +89,19 @@ func _ready() -> void:
 	guard_beetle.bonus_drops = [CLOTH_ARMOR]
 
 	camera = Camera2D.new()
-	camera.position = Vector2(VIEW_WIDTH / 2.0, 270)
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(camera)
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	hud = Hud.new()
 	overlay.add_child(hud)
-	hud.bind(ninja)
 	menu = GameMenu.new()
 	overlay.add_child(menu)
 	menu.bind(ninja, self)
+	hud.bind(ninja, menu)
+	hud.restart_requested.connect(restart_level)
 	load_progress()
+	update_camera()
 	for source in [ninja.inventory.changed, ninja.equipment.changed, ninja.progression.changed, ninja.caster.levels_changed]:
 		source.connect(queue_save)
 	update_hud()
@@ -171,10 +177,7 @@ func collect_pickups() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
-		# After the ending R starts a new game; mid-run it reloads the last save.
-		if ninja.finished:
-			SaveGame.erase()
-		get_tree().reload_current_scene()
+		restart_level()
 		return
 	elapsed += delta
 	if not ninja.finished:
@@ -188,9 +191,16 @@ func _physics_process(delta: float) -> void:
 			ninja.finished = true
 			ninja.velocity = Vector2.ZERO
 
-	camera.position.x = clampf(ninja.position.x, VIEW_WIDTH / 2.0, WORLD_WIDTH - VIEW_WIDTH / 2.0)
+	update_camera()
 	update_hud()
 	queue_redraw()
+
+
+func restart_level() -> void:
+	# After the ending R starts a new game; mid-run it reloads the last save.
+	if ninja.finished:
+		SaveGame.erase()
+	get_tree().reload_current_scene()
 
 
 ## Respawn at the checkpoint. Bag, equipment, levels and items on the ground are kept.
@@ -282,13 +292,13 @@ static func _as_dict(value) -> Dictionary:
 
 
 func update_hud() -> void:
-	var objective := "Tiến về phía trước và đánh bại Bọ Vỏ Cây."
+	var objective := "Đánh bại Bọ Vỏ Cây"
 	if shard_pickup() != null:
-		objective = "Tiến lại gần để nhặt Mảnh Vỏ Cây."
+		objective = "Tiến lại gần Mảnh Vỏ Cây để nhặt"
 	if ninja.has_skill(DASH_ID):
-		objective = "Chạy tới mép vực, nhảy rồi nhấn K giữa không trung."
+		objective = "Nhảy rồi dùng Lướt Gió để vượt vực"
 		if ninja.position.x > GAP_END:
-			objective = "Đi tới cổng rừng."
+			objective = "Đi tới cổng rừng"
 	hud.refresh(objective, ninja.finished)
 
 
@@ -296,7 +306,7 @@ func update_hud() -> void:
 func map_markers() -> Array[Dictionary]:
 	var markers: Array[Dictionary] = [
 		{"pos": Vector2(EXIT_X, GROUND_Y), "kind": "gate", "label": "Cổng rừng", "always": true},
-		{"pos": Vector2(801, GROUND_Y), "kind": "sign", "label": "Điểm hồi sinh", "always": false},
+		{"pos": Vector2(LANTERN_X, GROUND_Y), "kind": "sign", "label": "Điểm hồi sinh", "always": false},
 	]
 	var shard_drop := shard_pickup()
 	if not ninja.has_skill(DASH_ID):
@@ -308,89 +318,61 @@ func map_markers() -> Array[Dictionary]:
 	return markers
 
 
+func update_camera() -> void:
+	var x := ninja.position.x
+	var river := smoothstep(575.0, 875.0, x)
+	var zoom := lerpf(1.52, 1.0, river)
+	var half_width := VIEW_SIZE.x / (2.0 * zoom)
+	var follow := maxf(x + 130.0, half_width - 58.0)
+	var bank_center := clampf(1050.0 + (x - 920.0) * 0.18, 995.0, 1080.0)
+	var center_x := lerpf(follow, bank_center, smoothstep(650.0, 945.0, x))
+	var ground_screen_y := lerpf(468.0, 359.0, river)
+	camera.zoom = Vector2(zoom, zoom)
+	camera.position = Vector2(center_x, GROUND_Y + (VIEW_SIZE.y * 0.5 - ground_screen_y) / zoom)
+	camera.force_update_scroll()
+
+
 func _draw() -> void:
-	if camera == null:
+	if camera == null or ninja == null:
 		return
-	var left := camera.position.x - VIEW_WIDTH / 2.0
-	draw_forest(left)
-	for piece in TERRAIN:
-		draw_terrain(piece)
-	draw_sign(801.0)
-	draw_gate()
+	var view := VIEW_SIZE / camera.zoom
+	var top_left := camera.position - view * 0.5
+	var drift := clampf((camera.position.x - 230.0) / 850.0, 0.0, 1.0)
+	var overhang := 260.0 / camera.zoom.x
+	draw_texture_rect(BACKDROP, Rect2(top_left - Vector2(overhang * drift, 0), view + Vector2(overhang, 0)), false)
+	ForestArt.tree(self, Vector2(-55, GROUND_Y + 48), 374)
+	var river_trees := smoothstep(455.0, 553.0, top_left.x)
+	if river_trees > 0.0:
+		ForestArt.tree(self, Vector2(top_left.x - 24, GROUND_Y + 32), 481, river_trees)
+	ForestArt.water(self, GAP_START - 95, GAP_END + 115, GROUND_Y, elapsed)
+	ForestArt.boulders(self, Vector2(12, GROUND_Y + 2), 147)
+	ForestArt.boulders(self, Vector2(347, GROUND_Y + 4), 49, Color("#789798"))
+	ForestArt.boulders(self, Vector2(490, GROUND_Y + 4), 74, Color("#769598"))
+	ForestArt.boulders(self, Vector2(570, GROUND_Y + 2), 93)
+	ForestArt.boulders(self, Vector2(1477, GROUND_Y + 2), 111)
+
+	var has_dash := ninja.has_skill(DASH_ID)
+	ForestArt.checkpoint(self, Vector2(LANTERN_X - 18, GROUND_Y), has_dash, elapsed)
+	ForestArt.gate(self, Vector2(EXIT_X, GROUND_Y), has_dash)
+	if has_dash and absf(ninja.position.x - LANTERN_X) < 63.0 and ninja.is_on_floor():
+		draw_world_hint(Vector2(LANTERN_X - 20, GROUND_Y - 148), "Điểm hồi sinh")
+	var shard := shard_pickup()
+	if shard != null and absf(ninja.position.x - shard.position.x) < 100.0:
+		draw_world_hint(shard.position + Vector2(0, -35), "Đến gần để nhặt")
 
 
-func draw_forest(left: float) -> void:
-	var sky := Color("#20364d")
-	var haze := Color("#82b6a5")
-	for band in range(36):
-		var y := band * 15.0
-		draw_rect(Rect2(left - 2, y, VIEW_WIDTH + 4, 16), sky.lerp(haze, float(band) / 35.0))
-	draw_circle(Vector2(left * 0.83 + 741, 153), 56, Color("#b9cdb0"))
-	draw_circle(Vector2(left * 0.83 + 741, 153), 45, Color("#e8d7ab"))
-
-	for index in range(8):
-		var x := index * 257.0 + left * 0.73 - 170.0
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(x, 396), Vector2(x + 133, 238 + (index % 3) * 24),
-			Vector2(x + 204, 293), Vector2(x + 280, 396)
-		]), Color("#526e7c"))
-	for layer in range(2):
-		var parallax := 0.48 - layer * 0.22
-		var pine := Color("#3b626b").lerp(Color("#274954"), float(layer))
-		for index in range(16):
-			var x := index * 126.0 + left * parallax - 110.0 + layer * 44.0
-			var height := 95.0 + ((index * 71 + layer * 17) % 148)
-			draw_pine(Vector2(x, 422 - (index % 3) * 9), height, pine)
-
-	draw_rect(Rect2(GAP_START, 463, GAP_END - GAP_START, 77), Color("#233c50"))
-	for index in range(12):
-		var space := GAP_END - GAP_START - 54.0
-		var x := GAP_START + fposmod(index * 43.0 + elapsed * 28.0, space)
-		var y := 473.0 + (index * 11 % 71)
-		draw_line(Vector2(x, y), Vector2(x + 27 + index % 4 * 5, y), Color("#59938e"), 2)
-
-	for index in range(22):
-		var x := fposmod(index * 123.0 + elapsed * (7 + index % 6), WORLD_WIDTH)
-		var y := 119.0 + index * 39 % 263 + sin(elapsed + index) * 5.0
-		draw_circle(Vector2(x, y), 1.0 + index % 3 * 0.4, Color(0.87, 0.97, 0.76, 0.36))
+func draw_ground(canvas: CanvasItem) -> void:
+	const LEFT_BANK_WIDTH := 306.0
+	ForestArt.meadow(canvas, Rect2(-65, GROUND_Y, GAP_START - LEFT_BANK_WIDTH + 65, 205))
+	ForestArt.bank(canvas, Vector2(GAP_START, GROUND_Y), LEFT_BANK_WIDTH, false)
+	ForestArt.bank(canvas, Vector2(GAP_END, GROUND_Y), WORLD_WIDTH - GAP_END + 25, true)
+	for index in range(2, TERRAIN.size()):
+		ForestArt.shelf(canvas, TERRAIN[index])
 
 
-func draw_pine(base: Vector2, height: float, color: Color) -> void:
-	draw_rect(Rect2(base.x - 3, base.y - height * 0.82, 6, height * 0.82), color)
-	for branch in range(3):
-		var point := base - Vector2(0, height * (1.0 - branch * 0.22))
-		var width := height * (0.11 + branch * 0.06)
-		draw_colored_polygon(PackedVector2Array([
-			point, point + Vector2(-width, height * 0.48), point + Vector2(width, height * 0.48)
-		]), color)
-
-
-func draw_terrain(piece: Rect2) -> void:
-	draw_rect(piece, Color("#1b303f"))
-	draw_rect(Rect2(piece.position, Vector2(piece.size.x, 7)), Color("#5a9a79"))
-	draw_line(piece.position, Vector2(piece.end.x, piece.position.y), Color("#a3cca0"), 2)
-	for index in range(1, int(piece.size.x / 24.0) + 1):
-		var x := piece.position.x + index * 22
-		var y := piece.position.y
-		draw_line(Vector2(x, y + 10), Vector2(x + index % 5, y + 13 + index % 4), Color("#304d53"), 2)
-		if index % 3 != 0:
-			draw_line(Vector2(x, y - 1), Vector2(x - 4, y - 5 - index % 5), Color("#81b58f"), 2)
-
-
-func draw_sign(x: float) -> void:
-	draw_rect(Rect2(x - 3, GROUND_Y - 39, 6, 39), Color("#3c363f"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(x - 22, 366), Vector2(x + 16, 366), Vector2(x + 25, 376),
-		Vector2(x + 16, 386), Vector2(x - 22, 386)
-	]), Color("#b88f6d"))
-	draw_line(Vector2(x - 11, 376), Vector2(x + 16, 376), INK, 2)
-
-
-func draw_gate() -> void:
-	var center := Vector2(EXIT_X, GROUND_Y - 52)
-	draw_rect(Rect2(center + Vector2(-30, -24), Vector2(9, 76)), INK)
-	draw_rect(Rect2(center + Vector2(21, -24), Vector2(9, 76)), INK)
-	draw_rect(Rect2(center + Vector2(-41, -31), Vector2(82, 10)), INK)
-	draw_rect(Rect2(center + Vector2(-35, -28), Vector2(70, 3)), MINT)
-	draw_rect(Rect2(center + Vector2(-20, -10), Vector2(40, 62)), Color(0.53, 0.91, 0.79, 0.23))
-	draw_circle(center + Vector2(0, 10), 8 + sin(elapsed * 3.0) * 2.0, MINT)
+func draw_world_hint(at: Vector2, label: String) -> void:
+	var font := ThemeDB.fallback_font
+	var width := ceilf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 16
+	var rect := Rect2(at - Vector2(width * 0.5, 16), Vector2(width, 20))
+	draw_rect(rect, Color(Palette.PANEL_DEEP, 0.84))
+	draw_string(font, rect.position + Vector2(0, 14), label, HORIZONTAL_ALIGNMENT_CENTER, width, 12, Palette.XP)

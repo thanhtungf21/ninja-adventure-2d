@@ -227,6 +227,8 @@ func windup_progress() -> float:
 
 
 func draw_health_bar(top: float) -> void:
+	if health.current == health.max_health or phase == Phase.DEFEATED:
+		return
 	var width := 36.0
 	var bar := Rect2(-width / 2.0, top, width, 4)
 	draw_rect(bar, INK)
@@ -236,8 +238,11 @@ func draw_health_bar(top: float) -> void:
 
 func draw_status(top: float) -> void:
 	if phase == Phase.WINDUP:
-		draw_line(Vector2(0, top - 15), Vector2(0, top - 5), GOLD, 3, true)
-		draw_circle(Vector2(0, top), 2, GOLD)
+		var sign_y := top + 16.0
+		var tint := Color("#fff0c9")
+		for side in [-1, 1]:
+			draw_line(Vector2(side * 32, sign_y + 7), Vector2(side * 30, sign_y + 1), tint, 2)
+			draw_line(Vector2(side * 36, sign_y + 4), Vector2(side * 34, sign_y - 2), tint, 1)
 	elif phase == Phase.STUNNED or phase == Phase.HITSTUN:
 		for index in range(3):
 			var angle := elapsed * 6.0 + index * TAU / 3.0

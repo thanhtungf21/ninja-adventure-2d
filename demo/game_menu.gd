@@ -1,11 +1,14 @@
 extends Control
 ## Pause menu with four tabs: character (equipment + bag), bag, skills and map.
-## Keyboard only: arrows/WASD move, Enter/J confirm, X drop, Q/E switch tab, Tab/Esc close.
+## Keyboard and pointer share selection and item actions.
 
 enum Tab { CHARACTER, BAG, SKILLS, MAP }
 enum Focus { EQUIPMENT, BAG }
 
+const ActorArt := preload("res://art/actor_art.gd")
 const TAB_NAMES := ["Nhân vật", "Túi đồ", "Kỹ năng", "Bản đồ"]
+const TAB_ICONS := [&"person", &"bag", &"slash", &"map"]
+const CLOSE_RECT := Rect2(824, 28, 84, 44)
 const BAG_COLUMNS := 6
 const BAG_ROWS := Inventory.SIZE / BAG_COLUMNS
 const MESSAGE_TIME := 2.2
@@ -26,6 +29,7 @@ const RESULT_TEXT := {
 var ninja: Ninja
 var world: Node
 var is_open := false
+var touch_mode := false
 var tab := Tab.CHARACTER
 var focus := Focus.BAG
 var equip_focus: int = ItemData.Slot.WEAPON
@@ -42,6 +46,7 @@ var map_scale := 1.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	size = Vector2(960, 540)
+	touch_mode = DisplayServer.is_touchscreen_available()
 	visible = false
 
 
@@ -102,8 +107,7 @@ func _process(delta: float) -> void:
 func switch_tab(step: int) -> void:
 	tab = posmod(tab + step, TAB_NAMES.size()) as Tab
 	pending_drop = -1
-	if tab == Tab.BAG:
-		focus = Focus.BAG
+	focus = Focus.BAG
 
 
 func say(text: String) -> void:
@@ -135,13 +139,7 @@ func handle_character() -> void:
 		if step != Vector2i.ZERO:
 			move_equip_focus(step)
 		elif confirm_pressed():
-			var item := ninja.equipment.get_item(equip_focus)
-			if item == null:
-				say("Ô %s đang trống" % ItemData.SLOT_NAMES[equip_focus])
-			elif ninja.equipment.unequip(equip_focus, ninja.inventory):
-				say("Đã tháo %s" % item.display_name)
-			else:
-				say("Túi đầy, không tháo được")
+			use_focused()
 		return
 	handle_bag()
 
@@ -179,11 +177,24 @@ func handle_bag() -> void:
 		bag_focus = row * BAG_COLUMNS + column
 		return
 	if confirm_pressed():
-		pending_drop = -1
-		var result := ninja.use_item(bag_focus)
-		say(result if result != "" else "Ô trống")
+		use_focused()
 	elif Input.is_action_just_pressed("drop_item"):
 		drop_focused()
+
+
+func use_focused() -> void:
+	pending_drop = -1
+	if tab == Tab.CHARACTER and focus == Focus.EQUIPMENT:
+		var item := ninja.equipment.get_item(equip_focus)
+		if item == null:
+			say("Ô %s đang trống" % ItemData.SLOT_NAMES[equip_focus])
+		elif ninja.equipment.unequip(equip_focus, ninja.inventory):
+			say("Đã tháo %s" % item.display_name)
+		else:
+			say("Túi đầy, không tháo được")
+		return
+	var result := ninja.use_item(bag_focus)
+	say(result if not result.is_empty() else "Ô trống")
 
 
 func drop_focused() -> void:
@@ -195,7 +206,7 @@ func drop_focused() -> void:
 		return
 	if item.is_equipment() and pending_drop != bag_focus:
 		pending_drop = bag_focus
-		say("Nhấn X lần nữa để vứt %s" % item.display_name)
+		say("Xác nhận vứt %s" % item.display_name)
 		return
 	pending_drop = -1
 	ninja.inventory.remove_at(bag_focus, ninja.inventory.count_at(bag_focus))
@@ -207,12 +218,64 @@ func handle_skills() -> void:
 	if step.y != 0:
 		skill_focus = clampi(skill_focus + step.y, 0, SkillCaster.SLOT_COUNT - 1)
 	elif confirm_pressed():
-		var skill := ninja.caster.get_skill(skill_focus)
-		var result := ninja.caster.upgrade(skill_focus, ninja.progression)
-		if result == SkillCaster.Result.OK:
-			say("%s lên cấp %d" % [skill.display_name, ninja.caster.level_of(skill.id)])
-		else:
-			say(RESULT_TEXT.get(result, "Không nâng được"))
+		upgrade_focused()
+
+
+func upgrade_focused() -> void:
+	var skill := ninja.caster.get_skill(skill_focus)
+	var result := ninja.caster.upgrade(skill_focus, ninja.progression)
+	if result == SkillCaster.Result.OK:
+		say("%s lên cấp %d" % [skill.display_name, ninja.caster.level_of(skill.id)])
+	else:
+		say(RESULT_TEXT.get(result, "Không nâng được"))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not is_open or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+		return
+	var point: Vector2 = event.position
+	if CLOSE_RECT.has_point(point):
+		close()
+	elif point.y >= 28 and point.y < 72 and point.x >= 50 and point.x < 616 and fposmod(point.x - 50, 144) < 134:
+		tab = int((point.x - 50) / 144.0) as Tab
+		focus = Focus.BAG
+		pending_drop = -1
+	elif tab == Tab.SKILLS:
+		for slot in range(SkillCaster.SLOT_COUNT):
+			if skill_rect(slot).has_point(point):
+				skill_focus = slot
+				if skill_action_rect(slot).has_point(point) and ninja.caster.can_upgrade(slot, ninja.progression) == SkillCaster.Result.OK:
+					upgrade_focused()
+				break
+	elif tab == Tab.CHARACTER or tab == Tab.BAG:
+		select_item_at(point)
+	accept_event()
+	queue_redraw()
+
+
+func select_item_at(point: Vector2) -> void:
+	var detail := detail_rect()
+	if detail.has_point(point):
+		var item := focused_item()
+		var worn := tab == Tab.CHARACTER and focus == Focus.EQUIPMENT
+		if item != null and item_action_rect(detail).has_point(point) and (item.is_equipment() or item.kind == ItemData.Kind.CONSUMABLE):
+			use_focused()
+		elif item != null and drop_action_rect(detail).has_point(point) and not worn and item.kind != ItemData.Kind.QUEST:
+			drop_focused()
+		return
+	if tab == Tab.CHARACTER:
+		for slot in DOLL:
+			if doll_rect(slot).has_point(point):
+				focus = Focus.EQUIPMENT
+				equip_focus = slot
+				pending_drop = -1
+				return
+	for index in range(Inventory.SIZE):
+		if bag_rect(index).has_point(point):
+			focus = Focus.BAG
+			bag_focus = index
+			pending_drop = -1
+			return
 
 
 # --- Drawing --------------------------------------------------------------------
@@ -237,18 +300,26 @@ func _draw() -> void:
 
 
 func draw_tabs(font: Font) -> void:
-	var x := 50.0
 	for index in range(TAB_NAMES.size()):
 		var active := index == tab
-		var width := font.get_string_size(TAB_NAMES[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28.0
-		var rect := Rect2(x, 32, width, 32)
+		var rect := Rect2(50 + index * 144, 28, 134, 44)
+		draw_rect(rect, Palette.EMPTY if active or rect.has_point(get_local_mouse_position()) else Palette.PANEL_DEEP)
 		if active:
-			draw_rect(rect, Palette.PANEL_DEEP)
-			draw_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x, 3), Palette.ACCENT)
-		draw_string(font, rect.position + Vector2(14, 22), TAB_NAMES[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.WHITE if active else Palette.MUTED)
-		x += width + 6.0
-	draw_string(font, Vector2(560, 54), "Q ◀  ▶ E  đổi tab     Tab / Esc  đóng", HORIZONTAL_ALIGNMENT_RIGHT, 350, 13, Palette.MUTED)
-	draw_line(Vector2(42, 66), Vector2(918, 66), Palette.BORDER, 1.0)
+			draw_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x, 3), Palette.XP)
+		var color := Palette.WHITE if active else Palette.MUTED
+		Palette.icon(self, TAB_ICONS[index], Rect2(rect.position + Vector2(9, 10), Vector2(24, 24)), Palette.XP if active else color)
+		draw_string(font, rect.position + Vector2(41, 28), TAB_NAMES[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
+	if not touch_mode:
+		draw_string(font, Vector2(645, 54), "Q / E đổi tab · Esc đóng", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.MUTED)
+	draw_action(font, CLOSE_RECT, "Đóng")
+	draw_line(Vector2(42, 76), Vector2(918, 76), Palette.BORDER, 1.0)
+
+
+func draw_action(font: Font, rect: Rect2, label: String, tint := Palette.XP) -> void:
+	var hovered := rect.has_point(get_local_mouse_position())
+	draw_rect(rect, Palette.EMPTY if hovered else Palette.PANEL)
+	draw_rect(rect, tint, false, 1.0)
+	draw_string(font, rect.position + Vector2(0, 27), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, tint)
 
 
 func draw_footer(font: Font) -> void:
@@ -257,34 +328,39 @@ func draw_footer(font: Font) -> void:
 		Tab.CHARACTER, Tab.BAG:
 			hint = "Mũi tên / WASD  chọn     Enter / J  mặc · dùng · tháo     X  vứt"
 		Tab.SKILLS:
-			hint = "↑ ↓  chọn kỹ năng     Enter / J  nâng cấp"
+			hint = "Mũi tên lên/xuống  chọn kỹ năng     Enter / J  nâng cấp"
 		Tab.MAP:
 			hint = "M / Tab  đóng bản đồ"
 	draw_line(Vector2(42, 488), Vector2(918, 488), Palette.BORDER, 1.0)
-	draw_string(font, Vector2(50, 509), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.MUTED)
+	if not touch_mode:
+		draw_string(font, Vector2(50, 509), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.MUTED)
 	if message_time > 0.0:
 		draw_string(font, Vector2(560, 509), message, HORIZONTAL_ALIGNMENT_RIGHT, 350, 14, Palette.ACCENT)
 
 
 # Character tab -------------------------------------------------------------------
 
-func draw_character(font: Font) -> void:
-	var doll_origin := Vector2(58, 86)
-	var cell := 60.0
-	# Simple figure behind the slots.
-	var body := doll_origin + Vector2(cell * 1.5, cell * 1.55)
-	draw_circle(body + Vector2(0, -26), 16, Palette.INK.lightened(0.15))
-	draw_rect(Rect2(body + Vector2(-16, -10), Vector2(32, 40)), Palette.INK.lightened(0.15))
-	for slot in DOLL:
-		var at: Vector2i = DOLL[slot]
-		var rect := Rect2(doll_origin + Vector2(at.x * cell * 1.15, at.y * cell * 1.1), Vector2(cell - 6, cell - 6))
-		var item := ninja.equipment.get_item(slot)
-		draw_item_slot(font, rect, item, 1, focus == Focus.EQUIPMENT and equip_focus == slot, ItemData.SLOT_NAMES[slot])
+func doll_rect(slot: int) -> Rect2:
+	var at: Vector2i = DOLL[slot]
+	return Rect2(Vector2(58, 88) + Vector2(at) * Vector2(76, 67), Vector2(60, 58))
 
+
+func detail_rect() -> Rect2:
+	return Rect2(706, 84, 212, 396) if tab == Tab.CHARACTER else Rect2(470, 84, 448, 396)
+
+
+func draw_character(font: Font) -> void:
+	Palette.panel(self, Rect2(50, 84, 300, 207), Palette.PANEL_DEEP)
+	draw_rect(Rect2(117, 145, 96, 72), Palette.PANEL)
+	ActorArt.ninja(self, 1.0, &"idle", 0.0, ninja.equipment, false, 1.63, Vector2(157, 211))
+	for slot in DOLL:
+		var item := ninja.equipment.get_item(slot)
+		draw_item_slot(font, doll_rect(slot), item, 1, focus == Focus.EQUIPMENT and equip_focus == slot, ItemData.SLOT_NAMES[slot])
+	draw_string(font, Vector2(229, 112), "TRANG BỊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.XP)
 	draw_stats(font, Rect2(50, 300, 300, 180))
-	draw_bag_grid(font, Vector2(372, 86), 48.0, 6.0, focus == Focus.BAG)
+	draw_bag_grid(font, focus == Focus.BAG)
 	draw_string(font, Vector2(372, 322), "Túi %d/%d" % [ninja.inventory.used_slots(), Inventory.SIZE], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.MUTED)
-	draw_detail(font, Rect2(706, 80, 212, 400))
+	draw_detail(font, detail_rect())
 
 
 func draw_stats(font: Font, rect: Rect2) -> void:
@@ -310,7 +386,7 @@ func draw_stats(font: Font, rect: Rect2) -> void:
 		draw_string(font, Vector2(rect.position.x + 130, y), stat_text(value, row[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.WHITE)
 		if not is_equal_approx(value, next):
 			var up := next > value
-			var label := "→ %s %s" % [stat_text(next, row[2]), "▲" if up else "▼"]
+			var label := "Thành %s" % stat_text(next, row[2])
 			draw_string(font, Vector2(rect.position.x + 190, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.GOOD if up else Palette.WARN)
 	if ninja.stats.speed_bonus >= CharacterStats.SPEED_CAP:
 		draw_string(font, rect.position + Vector2(14, rect.size.y - 10), "Tốc độ đã đạt giới hạn +15%", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
@@ -323,22 +399,28 @@ func stat_text(value: float, _is_speed: bool) -> String:
 # Bag tab -------------------------------------------------------------------------
 
 func draw_bag_tab(font: Font) -> void:
-	draw_bag_grid(font, Vector2(56, 86), 58.0, 8.0, true)
+	draw_bag_grid(font, true)
 	draw_string(font, Vector2(56, 380), "Túi %d/%d" % [ninja.inventory.used_slots(), Inventory.SIZE], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.MUTED)
 	draw_multiline_string(font, Vector2(56, 404), "Vật phẩm cùng loại tự xếp chồng. Trang bị mặc ở tab Nhân vật hoặc nhấn Enter tại đây.", HORIZONTAL_ALIGNMENT_LEFT, 390, 13, -1, Palette.MUTED)
-	draw_detail(font, Rect2(470, 80, 448, 400))
+	draw_detail(font, detail_rect())
 
 
-func draw_bag_grid(font: Font, origin: Vector2, cell: float, gap: float, has_focus: bool) -> void:
+func bag_rect(index: int) -> Rect2:
+	var compact := tab == Tab.CHARACTER
+	var origin := Vector2(372, 86) if compact else Vector2(56, 86)
+	var cell := 48.0 if compact else 61.0
+	var gap := 6.0 if compact else 5.0
+	var grid_cell := Vector2(index % BAG_COLUMNS, index / BAG_COLUMNS)
+	return Rect2(origin + grid_cell * (cell + gap), Vector2(cell, cell))
+
+
+func draw_bag_grid(font: Font, has_focus: bool) -> void:
 	for index in range(Inventory.SIZE):
-		var column := index % BAG_COLUMNS
-		var row := index / BAG_COLUMNS
-		var rect := Rect2(origin + Vector2(column * (cell + gap), row * (cell + gap)), Vector2(cell, cell))
-		draw_item_slot(font, rect, ninja.inventory.item_at(index), ninja.inventory.count_at(index), has_focus and bag_focus == index, "")
+		draw_item_slot(font, bag_rect(index), ninja.inventory.item_at(index), ninja.inventory.count_at(index), has_focus and bag_focus == index, "")
 
 
 func draw_item_slot(font: Font, rect: Rect2, item: ItemData, count: int, selected: bool, empty_label: String) -> void:
-	draw_rect(rect, Palette.PANEL_DEEP)
+	draw_rect(rect, Palette.EMPTY if rect.has_point(get_local_mouse_position()) else Palette.PANEL_DEEP)
 	if item != null:
 		Palette.item_icon(self, item, rect.grow(-6))
 		if count > 1:
@@ -348,7 +430,7 @@ func draw_item_slot(font: Font, rect: Rect2, item: ItemData, count: int, selecte
 	var border := Palette.BORDER
 	if item != null and item.rarity == ItemData.Rarity.RARE:
 		border = Palette.RARE
-	draw_rect(rect, border, false, 1.0)
+	draw_rect(rect, border, false, 2.0)
 	if selected:
 		# Thick bright frame plus corner ticks so focus does not rely on colour alone.
 		draw_rect(rect.grow(2), Palette.ACCENT, false, 3.0)
@@ -368,7 +450,8 @@ func draw_detail(font: Font, rect: Rect2) -> void:
 	var x := rect.position.x + 14
 	var width := rect.size.x - 28
 	if item == null:
-		draw_string(font, Vector2(x, rect.position.y + 30), "Ô trống", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.MUTED)
+		draw_string(font, Vector2(x, rect.position.y + 30), "Ô trống", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.WHITE)
+		draw_multiline_string(font, Vector2(x, rect.position.y + 61), "Chọn vật phẩm hoặc trang bị để xem chỉ số.", HORIZONTAL_ALIGNMENT_LEFT, width, 14, -1, Palette.MUTED)
 		return
 	var title_color := Palette.RARE if item.rarity == ItemData.Rarity.RARE else Palette.WHITE
 	draw_string(font, Vector2(x, rect.position.y + 30), item.display_name, HORIZONTAL_ALIGNMENT_LEFT, width, 19, title_color)
@@ -389,16 +472,21 @@ func draw_detail(font: Font, rect: Rect2) -> void:
 	y += 8
 	draw_multiline_string(font, Vector2(x, y), item.description, HORIZONTAL_ALIGNMENT_LEFT, width, 14, -1, Palette.MUTED)
 
-	var actions := ""
-	if is_worn:
-		actions = "Enter  Tháo ra"
-	elif item.is_equipment():
-		actions = "Enter  Mặc     X  Vứt"
-	elif item.kind == ItemData.Kind.CONSUMABLE:
-		actions = "Enter  Dùng     X  Vứt"
-	elif item.kind != ItemData.Kind.QUEST:
-		actions = "X  Vứt"
-	draw_string(font, Vector2(x, rect.end.y - 16), actions, HORIZONTAL_ALIGNMENT_LEFT, width, 14, Palette.ACCENT)
+	if item.is_equipment() or item.kind == ItemData.Kind.CONSUMABLE:
+		var verb := "Tháo" if is_worn else ("Mặc" if item.is_equipment() else "Dùng")
+		draw_action(font, item_action_rect(rect), verb)
+	if not is_worn and item.kind != ItemData.Kind.QUEST:
+		var drop_label := "Xác nhận" if pending_drop == bag_focus else "Vứt"
+		draw_action(font, drop_action_rect(rect), drop_label, Palette.WARN)
+
+
+func item_action_rect(detail: Rect2) -> Rect2:
+	return Rect2(detail.position.x + 14, detail.end.y - 56, 88, 44)
+
+
+func drop_action_rect(detail: Rect2) -> Rect2:
+	return Rect2(detail.end.x - 96, detail.end.y - 56, 82, 44)
+
 
 
 ## Rows of [label, comparison, comparison colour] for the detail panel.
@@ -420,7 +508,7 @@ func stat_lines(item: ItemData, worn: ItemData) -> Array:
 		var color := Palette.WHITE
 		if worn != null and not is_equal_approx(value, other):
 			var diff := value - other
-			compare = "%s%s %s" % ["+" if diff > 0.0 else "−", fmt(absf(diff), field[2]), "▲" if diff > 0.0 else "▼"]
+			compare = "%s%s" % ["+" if diff > 0.0 else "-", fmt(absf(diff), field[2])]
 			color = Palette.GOOD if diff > 0.0 else Palette.WARN
 		lines.append([label, compare, color])
 	if item.heal > 0:
@@ -441,7 +529,16 @@ func draw_skills(font: Font) -> void:
 	var header := "Cấp %d    Kinh nghiệm %d/%d    Điểm kỹ năng: %d" % [progression.level, progression.xp, progression.xp_to_next(), progression.skill_points]
 	draw_string(font, Vector2(50, 92), header, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.XP)
 	for slot in range(SkillCaster.SLOT_COUNT):
-		draw_skill_row(font, slot, Rect2(50, 106 + slot * 94, 860, 86))
+		draw_skill_row(font, slot, skill_rect(slot))
+
+
+func skill_rect(slot: int) -> Rect2:
+	return Rect2(50, 106 + slot * 94, 860, 86)
+
+
+func skill_action_rect(slot: int) -> Rect2:
+	var rect := skill_rect(slot)
+	return Rect2(rect.end.x - 203, rect.position.y + 22, 188, 44)
 
 
 func draw_skill_row(font: Font, slot: int, rect: Rect2) -> void:
@@ -457,7 +554,10 @@ func draw_skill_row(font: Font, slot: int, rect: Rect2) -> void:
 	var icon := Rect2(rect.position + Vector2(12, 15), Vector2(56, 56))
 	draw_rect(icon, Color(skill.color if level > 0 else Palette.EMPTY, 0.25))
 	draw_rect(icon, Palette.BORDER, false, 1.0)
-	draw_string(font, icon.position + Vector2(0, 36), skill.short_name, HORIZONTAL_ALIGNMENT_CENTER, icon.size.x, 20, skill.color if level > 0 else Palette.MUTED)
+	if level > 0:
+		Palette.skill_icon(self, skill, icon.grow(-8), skill.color)
+	else:
+		Palette.icon(self, &"lock", icon.grow(-8), Palette.MUTED)
 
 	var x := rect.position.x + 84
 	draw_string(font, Vector2(x, rect.position.y + 26), skill.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.WHITE)
@@ -479,8 +579,7 @@ func draw_skill_row(font: Font, slot: int, rect: Rect2) -> void:
 	var status_color := Palette.MUTED
 	match caster.can_upgrade(slot, ninja.progression):
 		SkillCaster.Result.OK:
-			status = "Enter  Nâng cấp (%d điểm)" % skill.at_level(level + 1).cost
-			status_color = Palette.ACCENT
+			draw_action(font, skill_action_rect(slot), "Nâng cấp (%d điểm)" % skill.at_level(level + 1).cost)
 		SkillCaster.Result.MAX_LEVEL:
 			status = "Đã tối đa"
 		SkillCaster.Result.LOCKED:
@@ -504,7 +603,7 @@ func draw_map(font: Font) -> void:
 	map_origin = frame.position + (frame.size - view.size * map_scale) / 2.0 - view.position * map_scale
 	var bounds := Rect2(to_map(view.position), view.size * map_scale)
 
-	draw_string(font, Vector2(50, 88), "%s · đã khám phá %d%%" % [area.title, roundi(area.explored_ratio() * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.WHITE)
+	draw_string(font, Vector2(50, 104), "%s · đã khám phá %d%%" % [area.title, roundi(area.explored_ratio() * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.WHITE)
 	draw_rect(bounds, Color("#24384d"))
 	for piece in area.terrain:
 		var shown := Rect2(to_map(piece.position), piece.size * map_scale).intersection(bounds)
@@ -546,15 +645,15 @@ func to_map(point: Vector2) -> Vector2:
 
 
 func draw_marker(kind: String, at: Vector2) -> void:
+	var rect := Rect2(at.x - 8, at.y - 13, 16, 13)
 	match kind:
 		"player":
 			draw_colored_polygon(PackedVector2Array([at + Vector2(7, 0), at + Vector2(-5, -6), at + Vector2(-5, 6)]), Palette.ACCENT)
 		"gate":
-			draw_rect(Rect2(at + Vector2(-6, -14), Vector2(12, 14)), Palette.ACCENT, false, 2.0)
+			Palette.icon(self, &"gate", rect, Palette.ACCENT)
 		"quest":
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -16), at + Vector2(6, -8), at + Vector2(0, 0), at + Vector2(-6, -8)]), Palette.XP)
+			Palette.icon(self, &"quest", rect, Palette.XP)
 		"sign":
-			draw_rect(Rect2(at + Vector2(-1, -12), Vector2(2, 12)), Palette.MUTED)
-			draw_rect(Rect2(at + Vector2(-5, -12), Vector2(10, 5)), Palette.MUTED)
+			Palette.icon(self, &"lantern", rect, Palette.XP)
 		"item":
 			draw_circle(at + Vector2(0, -4), 3.5, Palette.WHITE)

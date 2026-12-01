@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131f26">
+  <title>$GODOT_PROJECT_NAME</title>
+  $GODOT_HEAD_INCLUDE
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #131f26;
+      color: #fff0d4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    #canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+    #status { position: fixed; inset: 0; display: grid; place-items: center; background: #131f26; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .card { position: relative; width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; }
+    .splash { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .panel {
+      position: absolute; top: 62%; left: 8.3%; width: min(46%, 24rem);
+      padding: 13px 15px; background: #18292df0; border: 1px solid #61796b;
+      box-shadow: 2px 3px 0 #101c21b3;
+    }
+    .labels { display: flex; gap: 0.7rem; align-items: baseline; justify-content: space-between; }
+    #phase, .notice { margin: 0; line-height: 1.4; font-size: 0.95rem; }
+    #percent { color: #e9b678; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    progress {
+      display: block; appearance: none; width: 100%; height: 7px; margin-top: 10px;
+      border: 0; border-radius: 0; accent-color: #a6c585; background: #384c46;
+    }
+    progress[value]::-webkit-progress-bar { background: #384c46; }
+    progress[value]::-webkit-progress-value { background: linear-gradient(90deg, #90b382, #e9b678); }
+    progress[value]::-moz-progress-bar { background: linear-gradient(90deg, #90b382, #e9b678); }
+    progress:indeterminate {
+      background: linear-gradient(90deg, #384c46 34%, #e9b678 49%, #384c46 64%) 0 0 / 220% 100%;
+      animation: scan 1.5s linear infinite;
+    }
+    progress:indeterminate::-webkit-progress-bar { background: transparent; }
+    progress:indeterminate::-webkit-progress-value { background: transparent; }
+    progress:indeterminate::-moz-progress-bar { background: transparent; }
+    @keyframes scan { to { background-position: -220% 0; } }
+    @media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; } }
+    button {
+      margin-top: 9px; min-height: 44px; padding: 0 15px; font: inherit; cursor: pointer;
+      color: #172528; background: #e9b678; border: 1px solid #ffe1ab;
+    }
+    button:hover { background: #f5cb94; }
+    button:focus-visible { outline: 2px solid #fff0d4; outline-offset: 3px; }
+    @media (max-width: 560px) and (orientation: portrait) {
+      .panel { top: calc(100% + 12px); left: 6%; width: 88%; }
+    }
+    @media (max-height: 360px) and (orientation: landscape) {
+      .panel { padding: 8px 12px; }
+      #phase, .notice { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" aria-label="$GODOT_PROJECT_NAME">Trình duyệt không hỗ trợ màn chơi.</canvas>
+  <main id="status" aria-labelledby="game-title">
+    <h1 id="game-title" class="sr-only">$GODOT_PROJECT_NAME</h1>
+    <div class="card">
+      <img class="splash" src="$GODOT_SPLASH" alt="" width="960" height="540" fetchpriority="high">
+      <div class="panel">
+        <div id="loading" hidden>
+          <div class="labels">
+            <p id="phase" role="status">Đang chuẩn bị…</p>
+            <span id="percent" aria-hidden="true"></span>
+          </div>
+          <progress id="progress" max="100" aria-label="Tiến độ tải dữ liệu"></progress>
+        </div>
+        <div id="error" hidden>
+          <p id="notice" class="notice" role="alert"></p>
+          <button id="retry" type="button">Thử lại</button>
+        </div>
+        <noscript>
+          <p class="notice">Bật JavaScript để mở màn chơi.</p>
+        </noscript>
+      </div>
+    </div>
+  </main>
+  <script>
+    const canvas = document.querySelector('#canvas');
+    const statusOverlay = document.querySelector('#status');
+    const phase = document.querySelector('#phase');
+    const percent = document.querySelector('#percent');
+    const progress = document.querySelector('#progress');
+    const loading = document.querySelector('#loading');
+    const retry = document.querySelector('#retry');
+
+    loading.hidden = false;
+    retry.addEventListener('click', () => location.reload());
+
+    function showFailure(message, details) {
+      console.error(details);
+      loading.hidden = true;
+      document.querySelector('#error').hidden = false;
+      document.querySelector('#notice').textContent = message;
+      retry.focus();
+    }
+
+    function updateProgress(current, total) {
+      if (total <= 0) {
+        progress.removeAttribute('value');
+        percent.textContent = '';
+        return;
+      }
+      const value = Math.max(0, Math.min(100, Math.floor(current * 100 / total)));
+      progress.value = value;
+      percent.textContent = value + '%';
+      const message = value === 100 ? 'Đang mở Rừng Bờ Suối…' : 'Đang tải dữ liệu…';
+      if (phase.textContent !== message) phase.textContent = message;
+    }
+
+    async function startGame() {
+      try {
+        const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+        if (missing.length) {
+          showFailure('Hãy mở game trên trình duyệt hỗ trợ WebGL 2 và WebAssembly.', missing);
+          return;
+        }
+        phase.textContent = 'Đang tải dữ liệu…';
+        const engine = new Engine($GODOT_CONFIG);
+        await engine.startGame({ canvas, onProgress: updateProgress });
+        statusOverlay.remove();
+      } catch (error) {
+        showFailure('Chưa tải được game. Kiểm tra kết nối rồi thử lại.', error);
+      }
+    }
+
+    const loader = document.createElement('script');
+    loader.src = '$GODOT_URL';
+    loader.addEventListener('load', startGame);
+    loader.addEventListener('error', () => showFailure('Chưa tải được game. Kiểm tra kết nối rồi thử lại.', loader.src));
+    document.head.append(loader);
+  </script>
+</body>
+</html>

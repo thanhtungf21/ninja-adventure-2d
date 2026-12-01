@@ -2,17 +2,19 @@
 
 Tên làm việc của một game nhập vai hành động 2D đi ngang, lấy cảm hứng từ vòng chơi nhận nhiệm vụ, đánh quái và học kỹ năng của Ninja School. Nhân vật, thế giới, bản đồ và tài nguyên của game sẽ được thiết kế riêng.
 
-**Trạng thái hiện tại:** có demo điều khiển và chiến đấu cho trình duyệt desktop và Linux x86_64. Bộ tài liệu bên dưới vẫn mô tả bản chơi thử mở rộng.
+**Trạng thái hiện tại:** có demo điều khiển và chiến đấu cho trình duyệt và Linux x86_64. Bộ tài liệu bên dưới vẫn mô tả bản chơi thử mở rộng.
 
 ## Chơi demo trên web
 
-Tại thư mục gốc, chạy lệnh sau rồi mở [http://127.0.0.1:8060/](http://127.0.0.1:8060/) trên trình duyệt máy tính.
+Tại thư mục gốc, chạy lệnh sau rồi mở [http://127.0.0.1:8060/](http://127.0.0.1:8060/) trên trình duyệt.
 
 ```sh
 python3 -m http.server 8060 --bind 127.0.0.1 --directory dist/web
 ```
 
-Demo dùng bàn phím. Nếu phím chưa nhận, bấm vào khung game trước khi chơi.
+Màn chờ Web hiển thị tiến độ tải dữ liệu và có nút thử lại nếu khởi động gặp lỗi.
+
+Demo hỗ trợ bàn phím, chuột cho giao diện và nút chơi cảm ứng ở chế độ màn hình ngang. Nếu phím chưa nhận, bấm vào khung game trước khi chơi.
 
 ## Chơi demo trên Linux
 
@@ -43,7 +45,7 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 - Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Vượt con bọ canh cổng rồi đi tới cổng để hoàn thành màn.
 - Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
 
-Demo có một màn, hình vẽ tạm và hỗ trợ bàn phím. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
+Demo có một màn Rừng Bờ Suối với đồ họa pixel art, HUD kỹ năng và menu tương tác. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
 
 ## Định hướng
 
@@ -67,3 +69,13 @@ Các mục ghi “đề xuất” là mặc định để hoàn thiện đặc t
 4. [Kế hoạch triển khai](docs/implementation-plan.md) — thứ tự làm, điều kiện bắt đầu và các quyết định còn mở.
 5. [Rà soát chiến đấu và hệ kỹ năng](docs/review-combat.md) — hiện trạng, thiết kế vùng trúng đòn, đỡ đòn, mana và 4 ô kỹ năng.
 6. [Phân tích kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái](docs/design-inventory-skills-enemies.md) — đã duyệt phương án A và triển khai.
+7. [Định hướng đồ họa](docs/art-direction-research.md) — tham chiếu, bảng màu, nhân vật, quái và vũ khí.
+8. [Skill đồ họa dự án](docs/skills/ninja-art-production/SKILL.md) — quy trình đối chiếu mẫu, tích hợp và nghiệm thu nhân vật, trang bị, bản đồ và quái.
+
+## Tài nguyên màn chờ
+
+Linux và Web dùng cùng [tranh mở đầu](art/loading_splash.png). Bản Web hiển thị tiến độ tải từ [Web shell](ui/loading/web_shell.html). Để vẽ lại tranh sau khi sửa [mã dựng hình](ui/loading/render_splash.gd), chạy lệnh sau bằng Godot có renderer đồ họa, rồi xuất lại bản cần dùng.
+
+```sh
+godot --path . --resolution 960x540 --script res://ui/loading/render_splash.gd
+```

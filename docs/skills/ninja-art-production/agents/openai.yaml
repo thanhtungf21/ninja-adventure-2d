@@ -1,0 +1,4 @@
+interface:
+  display_name: "Đồ họa Ninja Adventure 2D"
+  short_description: "Thiết kế sprite, trang bị, map và quái"
+  default_prompt: "Dùng $ninja-art-production để thiết kế tài nguyên mới và kiểm tra trong màn chơi Godot."
