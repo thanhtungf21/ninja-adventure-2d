@@ -8,17 +8,19 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 
 ## W. Vũ khí
 
+Kế hoạch chi tiết W3–W7 (số liệu từng nhát, mã cần sửa, kiểm thử, rủi ro): [w3-w7-weapon-types.md](w3-w7-weapon-types.md).
+
 | Bước | Nội dung | Phụ thuộc | Kiểm tra | Trạng thái |
 | --- | --- | --- | --- | --- |
 | W0 | `WeaponProfile`, Kiếm Gỗ/Tre dùng profile bằng hằng cũ (ADR-0002) | — | Smoke test; cảm giác đánh không đổi | ✅ `d192c8e` |
 | W1 | `skill_scale` (ADR-0005), hitstop + rung màn (ADR-0006), vệt theo hình, giữ phím chém | W0 | `test_game_feel` | ✅ `25d9834` |
-| W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | `test_staff`, `check_balance`; ảnh chụp trong bản chạy | ✅ |
-| W3.0 | Nền chung: trường mới `ComboStep`, cờ `Hitbox`, loại vũ khí, nơi lấy đồ tạm | W2 | Game mới có 4 vũ khí Thường trên đất | ✅ |
-| W3 | Song đao: chuỗi 4 nhát, cầm hai tay | F2, ADR-0008 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ⏸ |
+| W2 | Côn: profile + Côn Tre/Côn Lim + rơi đồ, hình tạm từ `art/weapon_art.gd` | W1, ADR-0008, duyệt mô hình v2 | `test_staff`, `check_balance`; ảnh chụp trong bản chạy | ✅ `6f9dae4` |
+| W3.0 | Nền chung: trường mới `ComboStep`, cờ `Hitbox`, loại vũ khí, nơi lấy đồ tạm | W2 | Game mới có 4 vũ khí Thường trên đất | ✅ `b829fca` |
+| W3 | Song đao: chuỗi 4 nhát, cầm hai tay | W3.0 | Chuỗi 4 nhát; nhát 4 đẩy lùi | ⬜ |
 | W4 | Atlas tách vũ khí + `swing_keys` (= C3) | Atlas mới, ADR-0003 | Ảnh chụp từng vũ khí, hai hướng | ⏸ |
-| W5 | Thương + pose `thrust` | W1, ADR-0008 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
-| W6 | Liềm: nhát 2 kéo quái (knockback âm) | W1, ADR-0008 | Quái bị ngắt thì trượt về phía người chơi | ⬜ |
-| W7 | Đại đao: `breaks_armor`, `lock_move` | W1 | Ngắt được Bọ đang húc | ⬜ |
+| W5 | Thương + pose `thrust` (tạm dùng khung `slash`) | W3.0 | Trúng quái trên đường đâm; trượt quái trên cao | ⬜ |
+| W6 | Liềm: nhát 2 kéo quái về cách 28 px | W3.0 | Nấm cách 60 px bị kéo về 28 ± 4 px | ⬜ |
+| W7 | Đại đao: `breaks_armor`, `lock_move`, ánh lóe báo đòn | W3.0 | Ngắt được Bọ đang húc | ⬜ |
 | W8 | Phẩm chất + hiệu ứng đặc biệt (ADR-0011): `WeaponEffect`, trạng thái trên quái, màu vệt theo món | W1, ADR-0011. Bốn món còn lại chờ W3, W5, W6, W7 | Bảng kiểm trong weapon-quality.md | 🔶 Nền trạng thái, Kiếm Kim Trúc và Lôi Côn đã vào game |
 
 ## F. Cảm giác đánh
@@ -27,7 +29,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | --- | --- | --- | --- | --- |
 | F1 | Hiệu ứng trúng đòn: tia, hạt theo vật liệu, số sát thương (ADR-0010) | W1 | Hạt không vượt 96; tắt được; không che dấu báo đòn | ✅ phương án B |
 | F2 | Chuỗi đòn `ComboStep` (ADR-0009), kiếm 3 bước | W1 | Thứ tự bước, về bước 1, đòn kết ×1.3 | ✅ phương án A |
-| F3 | Mục cài đặt: rung, khựng, hạt, số sát thương, kiểu máu | F1 | Bàn phím, cảm ứng và tải lại cài đặt | ✅ |
+| F3 | Mục cài đặt: rung, khựng, hạt, số sát thương, kiểu máu | F1 | Bàn phím, cảm ứng và tải lại cài đặt | ✅ `6c4f006` |
 | F4 | Âm thanh trúng đòn theo vật liệu | F1 | — | ⬜ |
 | F5 | Đòn trên không | F2 | Chém khi nhảy và khi rơi, hai hướng | ⬜ |
 

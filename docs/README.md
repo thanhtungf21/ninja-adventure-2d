@@ -31,6 +31,7 @@ Tài liệu chia theo **loại**, để biết sửa ở đâu khi mở rộng.
 **Kế hoạch**
 - [Kế hoạch triển khai chung (M1–M4)](plans/implementation-plan.md)
 - [Lộ trình vũ khí, cảm giác đánh, nhân vật](plans/roadmap-characters-weapons.md)
+- [Kế hoạch chi tiết W3–W7: Song đao, Thương, Liềm, Đại đao](plans/w3-w7-weapon-types.md)
 
 **Rà soát** — [Chiến đấu và kỹ năng](reviews/review-combat.md)
 
