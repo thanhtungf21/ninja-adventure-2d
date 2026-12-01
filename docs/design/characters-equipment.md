@@ -1,8 +1,8 @@
-# Phân tích nhân vật, vũ khí và cơ chế đổi nhân vật / trang phục / vũ khí
+# Thiết kế: nhân vật, trang phục và đổi trang bị
 
-Ngày: 2026-12-01. Nhánh: `feat/combat-items-skills`.
+Loại: thiết kế (design). Cập nhật: 2026-12-01. Quyết định liên quan: [ADR-0002](../adr/0002-weapon-profile-resource.md), [ADR-0003](../adr/0003-layered-actor-sprites.md), [ADR-0004](../adr/0004-character-switch-at-checkpoint.md), [ADR-0007](../adr/0007-save-versioning-migration.md). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md).
 
-Tài liệu này ghi hiện trạng thiết kế và mã của Ninja cùng trang bị, rồi đề xuất cách làm ba cơ chế: đổi nhân vật, đổi trang phục và đổi vũ khí. Phần đồ họa theo [skill ninja-art-production](skills/ninja-art-production/SKILL.md).
+Tài liệu này ghi hiện trạng thiết kế và mã của Ninja cùng trang bị, rồi đề xuất cách làm ba cơ chế: đổi nhân vật, đổi trang phục và đổi vũ khí. Phần đồ họa theo [skill ninja-art-production](../skills/ninja-art-production/SKILL.md).
 
 ## 1. Hiện trạng
 
@@ -140,7 +140,7 @@ Có thể thêm **ô ngoại hình** (transmog) sau: món ở ô ngoại hình q
 - Không cho đổi khi đang ra đòn: `Equipment` đổi trong menu đã tạm dừng game, nên chỉ cần kiểm tra nếu sau này thêm phím đổi nhanh.
 - Kiểm tra `CharacterData.weapon_types` khi mặc. Món không hợp hiện xám trong túi kèm lý do.
 
-Đề xuất loại vũ khí cho bản tiếp theo, mỗi loại có cảm giác đánh riêng (chi tiết thông số, hoạt cảnh và cân bằng ở [design-weapons.md](design-weapons.md)):
+Đề xuất loại vũ khí cho bản tiếp theo, mỗi loại có cảm giác đánh riêng (chi tiết thông số, hoạt cảnh và cân bằng ở [weapons.md](weapons.md)):
 
 | Loại | Ví dụ | Thời gian / vùng đánh so với kiếm | Điểm đọc hình |
 | --- | --- | --- | --- |
@@ -174,11 +174,7 @@ func apply_character(data: CharacterData) -> void:
 	queue_redraw()
 ```
 
-Câu hỏi cần chủ dự án chốt:
-
-1. **Trang bị dùng chung hay riêng từng nhân vật?** Đề xuất: túi chung, ô trang bị riêng. Đổi nhân vật thì mặc lại đúng bộ của người đó.
-2. **Cấp và điểm kỹ năng chung hay riêng?** Đề xuất: cấp nhân vật chung (một thanh kinh nghiệm), cấp kỹ năng riêng vì mỗi người có bộ kỹ năng khác.
-3. **Mở nhân vật mới bằng gì?** Ví dụ hoàn thành nhiệm vụ khu, hoặc gặp NPC ở làng.
+Các câu hỏi còn mở (trang bị chung/riêng, cấp chung/riêng, cách mở nhân vật) ghi trong [ADR-0004](../adr/0004-character-switch-at-checkpoint.md).
 
 ### 3.6 Lưu game phiên bản 2
 
@@ -214,16 +210,6 @@ Khi tạo bằng công cụ ảnh: yêu cầu quay sang phải, thứ tự pose 
 
 Rủi ro lớn nhất là atlas mới lệch dáng so với ảnh đã duyệt. Nên làm `idle` + `slash` trước, ghép với Kiếm Gỗ rời, chụp so với khung chém Nấm Lùn trong ảnh duyệt rồi mới làm tiếp.
 
-## 5. Lộ trình đề xuất
+## 5. Lộ trình
 
-| Bước | Nội dung | Kiểm tra |
-| --- | --- | --- |
-| 1 ✅ | `WeaponProfile`, Kiếm Gỗ/Tre dùng profile bằng hằng hiện tại. `Ninja` đọc profile | Smoke test qua; cảm giác đánh không đổi |
-| 2 | `ActorSkin` + `FrameData` thay `FRAMES`, vẫn dùng atlas cũ và cách cắt kiếm cũ | Ảnh chụp trước/sau trùng nhau |
-| 3 | Atlas thân không vũ khí + lớp tay trước + ảnh vũ khí rời, bỏ đa giác cắt | Có/không vũ khí, đổi hai kiếm, hai hướng, đỡ, chém, lướt |
-| 4 | Bảng màu áo (shader), nón rời, giày theo bảng màu | Menu xem trước khớp trong game |
-| 5 | Vũ khí loại mới (Côn) + profile riêng | Thử Bọ Vỏ Cây, vực, đỡ/phản đòn |
-| 6 | `CharacterData`, `CharacterDB`, lưu game v2 + chuyển đổi v1 | Tải save v1 cũ không mất tiến trình |
-| 7 | Nhân vật thứ hai + chỗ đổi tại đèn hồi sinh | Đổi qua lại, lưu, tải lại, chết rồi hồi sinh |
-
-Bước 1 đã xong (2026-12-01): `items/weapon_profile.gd`, profile `sword` và `unarmed` (tạm bằng thông số kiếm), `Ninja.swing` chốt profile lúc bắt đầu đòn. Bước 2 không đổi gì người chơi thấy, có thể làm ngay. Bước 3 phụ thuộc atlas mới. Bước 6–7 chờ chủ dự án chốt các câu hỏi ở mục 3.5.
+Xem [plans/roadmap-characters-weapons.md](../plans/roadmap-characters-weapons.md), phần C (nhân vật và trang phục).

@@ -1,6 +1,8 @@
-# Thiết kế vũ khí: loại, cơ chế, hoạt cảnh ra đòn và cân bằng
+# Thiết kế: vũ khí, cơ chế, hoạt cảnh ra đòn và cân bằng
 
-Ngày: 2026-12-01. Tiếp nối [design-characters-weapons.md](design-characters-weapons.md) (mục 3.4). Bước 1 đã có `WeaponProfile` (`items/weapon_profile.gd`). Tài liệu này chốt danh sách vũ khí, thông số đề xuất và cách diễn hoạt cho từng loại.
+Loại: thiết kế (design). Cập nhật: 2026-12-01. Quyết định liên quan: [ADR-0002](../adr/0002-weapon-profile-resource.md), [ADR-0005](../adr/0005-skill-scale-per-weapon.md), [ADR-0008](../adr/0008-weapon-roster-wave-1.md). Chuỗi đòn và hiệu ứng trúng đòn: [combat-feel.md](combat-feel.md). Tiến độ: [lộ trình](../plans/roadmap-characters-weapons.md).
+
+Ngày lập: 2026-12-01. Tiếp nối [characters-equipment.md](characters-equipment.md) (mục 3.4). Bước 1 đã có `WeaponProfile` (`items/weapon_profile.gd`). Tài liệu này chốt danh sách vũ khí, thông số đề xuất và cách diễn hoạt cho từng loại.
 
 ## 1. Mốc hiện tại để cân
 
@@ -243,7 +245,7 @@ vệt   —               FAN: hình rẻ quạt mờ, nan quạt sáng
 
 ## 6. Đồ họa cho từng vũ khí
 
-Theo [skill ninja-art-production](skills/ninja-art-production/SKILL.md): vẽ quay sang phải, alpha thật, đo điểm nắm trên ảnh nhận được, icon vẽ từ cùng ảnh.
+Theo [skill ninja-art-production](../skills/ninja-art-production/SKILL.md): vẽ quay sang phải, alpha thật, đo điểm nắm trên ảnh nhận được, icon vẽ từ cùng ảnh.
 
 | Món | Hình dáng | Vật liệu, màu | Dài so với kiếm gỗ |
 | --- | --- | --- | --- |
@@ -263,32 +265,16 @@ Pose thân cần thêm: `thrust` (Song đoản nhát 3), có thể dùng cho th�
 
 | Việc | File | Ghi chú |
 | --- | --- | --- |
-| Thêm `skill_scale` vào profile, `Ninja.skill_damage()` nhân thêm | `items/weapon_profile.gd`, `demo/ninja.gd` | Kiếm 1.0 nên không đổi số hiện tại |
+| ✅ Thêm `skill_scale` vào profile, `Ninja.skill_damage()` nhân thêm | `items/weapon_profile.gd`, `demo/ninja.gd` | Kiếm 1.0 nên không đổi số hiện tại |
 | Cờ `breaks_armor` trên `Hitbox`, `Enemy._on_hit` bỏ qua giáp khi có cờ | `combat/hitbox.gd`, `enemies/enemy.gd` | Một dòng điều kiện |
-| Chuỗi đòn: `combo`, `combo_window`, `combo_finisher_mult` + đếm nhát trong `Ninja` | `items/weapon_profile.gd`, `demo/ninja.gd` | Nhát cuối đổi knockback và sát thương |
+| Chuỗi đòn: thiết kế ở [combat-feel.md](combat-feel.md) mục 2 | `items/weapon_profile.gd`, `demo/ninja.gd` | Nhát cuối đổi knockback và sát thương |
 | `lock_move` (Đại đao đứng yên khi chém) | như trên | Đặt `velocity.x = 0` trong lúc `Action.ATTACK` |
 | `parry_window`, `parry_mana`, `block_push_scale`, `riposte_mult` | như trên | `Ninja` đọc từ profile thay cho hằng `PARRY_*` |
-| Hitstop + rung màn | `demo/ninja.gd`, `enemies/enemy.gd`, `demo/forest.gd` (camera) | Dùng chung mọi vũ khí |
-| `swing_keys`, `sweep_shape` và vẽ vệt theo hình | `items/weapon_profile.gd`, `demo/ninja.gd` | Vệt làm được trước khi có atlas tách vũ khí |
+| ✅ Hitstop + rung màn | `demo/ninja.gd`, `enemies/enemy.gd`, `demo/forest.gd` (camera), `combat/game_feel.gd` | Dùng chung mọi vũ khí. Xem [ADR-0006](../adr/0006-per-entity-hitstop.md) |
+| Một phần ✅ `sweep_shape` (ARC, LONG_ARC, STAB, CHOP) vẽ trong `art/slash_fx.gd`. Còn `swing_keys` | `items/weapon_profile.gd`, `art/slash_fx.gd` | Vệt làm được trước khi có atlas tách vũ khí |
 | Loại vũ khí: thêm `STAFF`, `DAGGERS`, `GREATBLADE`, `FAN` vào `WeaponProfile.Type` | `items/weapon_profile.gd` | Thêm khi làm món tương ứng |
 | Món mới + `ItemDB` + nơi rơi đồ | `items/data/`, `items/item_db.gd`, `enemies/data/` | Giữ ID ổn định cho save |
 
-## 8. Lộ trình
+## 8. Lộ trình và câu hỏi mở
 
-| Bước | Nội dung | Phụ thuộc | Kiểm tra |
-| --- | --- | --- | --- |
-| W1 | `skill_scale`, hitstop, rung màn, vệt theo hình | Không | Smoke test; kiếm cho cảm giác nặng hơn, số không đổi |
-| W2 | Côn Tre (profile + món + rơi đồ). Vẽ tạm bằng mã (thanh dài + vệt LONG_ARC) | W1 | Hạ Nấm không bị chạm; đánh hụt Bọ thì bị húc |
-| W3 | Song đoản + chuỗi 3 nhát + pose `thrust` | W1 | Chuỗi bỏ khi bấm muộn; nhát 3 đẩy lùi |
-| W4 | Atlas tách vũ khí + `swing_keys` (bước 3 của tài liệu nhân vật) | Atlas mới | Ảnh chụp trong game cho từng vũ khí, hai hướng |
-| W5 | Đại đao (`breaks_armor`, `lock_move`) | W1 | Ngắt được Bọ đang húc |
-| W6 | Quạt sắt (thông số phản đòn theo profile) | W1 | Phản đòn trong 0.28s; đòn sau phản đòn ×2 |
-
-W2 và W3 có thể chơi thử bằng hình vẽ tạm từ mã trước khi có atlas, để chốt số trước khi tốn công vẽ.
-
-## 9. Cần chủ dự án chốt
-
-1. Đợt 1 làm **Côn + Song đoản** như đề xuất, hay đổi Côn thành Thương (đâm thay vì quét)?
-2. Chuỗi đòn chỉ cho Song đoản, hay mọi vũ khí đều có chuỗi 2–3 nhát?
-3. Có giới hạn loại vũ khí theo nhân vật không (liên quan mục 3.5 tài liệu nhân vật)? Nếu chỉ có Ninja thì Ninja dùng được tất cả.
-4. Nơi lấy vũ khí mới: quái rơi, rương trong map, hay mua/rèn ở làng?
+Lộ trình W1–W6 nằm ở [plans/roadmap-characters-weapons.md](../plans/roadmap-characters-weapons.md), phần W. Câu hỏi chọn vũ khí đợt 1 nằm ở [ADR-0008](../adr/0008-weapon-roster-wave-1.md).

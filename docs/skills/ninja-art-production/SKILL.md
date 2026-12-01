@@ -13,4 +13,4 @@ description: Thiết kế và tích hợp sprite nhân vật, trang bị nhìn t
 4. **Xác nhận trong bản chạy.** Chụp cảnh tương đương với ảnh duyệt và so trực tiếp. Kiểm tra chi tiết có thể mất sau khi ghép như chân trượt, mép vực giả, nền alpha sai, quầng viền, sprite đè HUD và ánh sáng che dấu hiệu báo đòn. Nếu còn sai khác có ảnh hưởng tới cách chơi hoặc độ trung thành với mẫu, sửa và chụp lại. Lưu tài nguyên sử dụng trong repo. Ghi tên nguồn hoặc prompt đủ để lần sau làm tiếp.
 5. **Kiểm tra đúng luồng.** Chạy `godot --headless --path . --script res://tests/smoke.gd` sau thay đổi hành vi hoặc tích hợp vào màn. Kiểm thử thao tác trực tiếp mà ảnh tĩnh không chứng minh được. Khi xuất bản cục bộ, kiểm tra bản chạy tương ứng và báo rõ nền tảng đã thử.
 
-Đọc [Hướng dẫn thiết kế và tích hợp](references/design-and-integration.md) cho loại tài nguyên đang làm. Đọc `docs/art-direction-research.md` trong repo khi cần lý do thiết kế hoặc nguồn tham chiếu.
+Đọc [Hướng dẫn thiết kế và tích hợp](references/design-and-integration.md) cho loại tài nguyên đang làm. Đọc `docs/research/art-direction-research.md` trong repo khi cần lý do thiết kế hoặc nguồn tham chiếu.

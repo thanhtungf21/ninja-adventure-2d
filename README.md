@@ -45,7 +45,7 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 - Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Vượt con bọ canh cổng rồi đi tới cổng để hoàn thành màn.
 - Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
 
-Demo có một màn Rừng Bờ Suối với đồ họa pixel art, HUD kỹ năng và menu tương tác. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
+Demo có một màn Rừng Bờ Suối với đồ họa pixel art, HUD kỹ năng và menu tương tác. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/reviews/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
 
 ## Định hướng
 
@@ -63,14 +63,18 @@ Các mục ghi “đề xuất” là mặc định để hoàn thiện đặc t
 
 ## Tài liệu
 
-1. [Thiết kế gameplay](docs/game-design.md) — vòng chơi, bản đồ, chiến đấu, nhiệm vụ và điều khiển.
-2. [Thiết kế kỹ thuật](docs/technical-design.md) — cấu trúc Godot, dữ liệu, lưu tiến trình và nền tảng.
-3. [Tiêu chí nghiệm thu](docs/acceptance.md) — các tình huống thử và ma trận thiết bị.
-4. [Kế hoạch triển khai](docs/implementation-plan.md) — thứ tự làm, điều kiện bắt đầu và các quyết định còn mở.
-5. [Rà soát chiến đấu và hệ kỹ năng](docs/review-combat.md) — hiện trạng, thiết kế vùng trúng đòn, đỡ đòn, mana và 4 ô kỹ năng.
-6. [Phân tích kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái](docs/design-inventory-skills-enemies.md) — đã duyệt phương án A và triển khai.
-7. [Định hướng đồ họa](docs/art-direction-research.md) — tham chiếu, bảng màu, nhân vật, quái và vũ khí.
+Mục lục đầy đủ và quy ước chia nhóm (product, design, ADR, plans, reviews, research): [docs/README.md](docs/README.md).
+
+1. [Thiết kế gameplay](docs/product/game-design.md) — vòng chơi, bản đồ, chiến đấu, nhiệm vụ và điều khiển.
+2. [Thiết kế kỹ thuật](docs/design/technical-design.md) — cấu trúc Godot, dữ liệu, lưu tiến trình và nền tảng.
+3. [Tiêu chí nghiệm thu](docs/product/acceptance.md) — các tình huống thử và ma trận thiết bị.
+4. [Kế hoạch triển khai](docs/plans/implementation-plan.md) — thứ tự làm, điều kiện bắt đầu và các quyết định còn mở.
+5. [Rà soát chiến đấu và hệ kỹ năng](docs/reviews/review-combat.md) — hiện trạng, thiết kế vùng trúng đòn, đỡ đòn, mana và 4 ô kỹ năng.
+6. [Phân tích kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái](docs/design/inventory-skills-enemies.md) — đã duyệt phương án A và triển khai.
+7. [Định hướng đồ họa](docs/research/art-direction-research.md) — tham chiếu, bảng màu, nhân vật, quái và vũ khí.
 8. [Skill đồ họa dự án](docs/skills/ninja-art-production/SKILL.md) — quy trình đối chiếu mẫu, tích hợp và nghiệm thu nhân vật, trang bị, bản đồ và quái.
+9. [Vũ khí](docs/design/weapons.md) và [cảm giác đánh](docs/design/combat-feel.md) — loại vũ khí, cân bằng, chuỗi đòn, hitstop, hiệu ứng trúng đòn.
+10. [Lộ trình vũ khí và nhân vật](docs/plans/roadmap-characters-weapons.md) · [Quyết định kiến trúc (ADR)](docs/adr/README.md).
 
 ## Tài nguyên màn chờ
 

@@ -1,6 +1,6 @@
 # Phân tích: kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái
 
-Ngày 2026-12-01 · **Đã duyệt phương án A và triển khai đủ bước 1–7** · Dựa trên code sau đợt [rà soát chiến đấu](review-combat.md). Kết quả và các điểm lệch so với đề xuất ở [mục 9](#9-kết-quả-triển-khai).
+Ngày 2026-12-01 · **Đã duyệt phương án A và triển khai đủ bước 1–7** · Dựa trên code sau đợt [rà soát chiến đấu](../reviews/review-combat.md). Kết quả và các điểm lệch so với đề xuất ở [mục 9](#9-kết-quả-triển-khai).
 
 ## 0. Tóm tắt
 
@@ -156,7 +156,7 @@ SkillCaster
 
 ### 4.2 Nguồn điểm
 
-Đề xuất: **giết quái nhận kinh nghiệm, lên cấp nhân vật nhận 1 điểm kỹ năng.** Mỗi cấp kỹ năng còn yêu cầu cấp nhân vật tối thiểu, để người chơi không dồn hết điểm vào một kỹ năng quá sớm. Cách khác là nâng bằng nguyên liệu tại NPC ở làng, đúng tinh thần "về làng học kỹ năng" trong [game-design.md](game-design.md). Hai cách có thể kết hợp: điểm để nâng cấp 1–3, thêm nguyên liệu cho cấp 4–5.
+Đề xuất: **giết quái nhận kinh nghiệm, lên cấp nhân vật nhận 1 điểm kỹ năng.** Mỗi cấp kỹ năng còn yêu cầu cấp nhân vật tối thiểu, để người chơi không dồn hết điểm vào một kỹ năng quá sớm. Cách khác là nâng bằng nguyên liệu tại NPC ở làng, đúng tinh thần "về làng học kỹ năng" trong [game-design.md](../product/game-design.md). Hai cách có thể kết hợp: điểm để nâng cấp 1–3, thêm nguyên liệu cho cấp 4–5.
 
 ### 4.3 Bảng cấp mẫu
 

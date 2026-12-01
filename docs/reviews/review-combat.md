@@ -2,7 +2,7 @@
 
 Ngày 2026-12-01 · Áp dụng cho demo `demo/` (commit `4dad745`) · Godot 4.7.2
 
-> **Cập nhật:** đợt sau đã nhân thang số lên 10 lần, thêm trang bị, cấp kỹ năng, poise cho quái và nới vực lên 260px. Các bảng số trong mục 2 là số của đợt này. Số hiện hành xem [phân tích kho đồ, trang bị, bản đồ, kỹ năng và quái](design-inventory-skills-enemies.md).
+> **Cập nhật:** đợt sau đã nhân thang số lên 10 lần, thêm trang bị, cấp kỹ năng, poise cho quái và nới vực lên 260px. Các bảng số trong mục 2 là số của đợt này. Số hiện hành xem [phân tích kho đồ, trang bị, bản đồ, kỹ năng và quái](../design/inventory-skills-enemies.md).
 
 ## 1. Hiện trạng trước khi sửa
 
