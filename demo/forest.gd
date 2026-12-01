@@ -64,6 +64,7 @@ var save_failed := false
 
 
 func _ready() -> void:
+	GameFeel.load_preferences()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var ground_art := Node2D.new()
 	ground_art.draw.connect(draw_ground.bind(ground_art))
@@ -394,7 +395,7 @@ func _on_impact(strength: float) -> void:
 
 ## Random offset fading out over SHAKE_TIME. Uses its own generator so loot rolls stay seeded.
 func shake_offset() -> Vector2:
-	if shake_time <= 0.0:
+	if not GameFeel.screen_shake or shake_time <= 0.0:
 		return Vector2.ZERO
 	var amount := shake * shake_time / SHAKE_TIME
 	return Vector2(shake_rng.randf_range(-amount, amount), shake_rng.randf_range(-amount, amount)).round()

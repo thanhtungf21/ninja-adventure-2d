@@ -106,6 +106,12 @@ func number(point: Vector2, damage: int, kind: Kind) -> void:
 
 
 func _process(delta: float) -> void:
+	if GameFeel.particles == GameFeel.Particles.OFF and not bits.is_empty():
+		bits.clear()
+		queue_redraw()
+	if not GameFeel.damage_numbers and not numbers.is_empty():
+		numbers.clear()
+		queue_redraw()
 	if sparks.is_empty() and bits.is_empty() and numbers.is_empty():
 		return
 	for spark in sparks:

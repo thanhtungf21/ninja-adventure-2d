@@ -213,12 +213,12 @@ Nhiều nguồn tìm được là blog không trích dẫn; số khung ở đây
 - [x] Số có viền tối 3 px; đòn kết phân biệt bằng cỡ chữ và độ nảy, không chỉ màu.
 - [ ] Chưa chơi thử bằng tay để cảm nhịp chuỗi và độ dài cửa sổ 0.25s.
 - [ ] Chưa thử trên điện thoại / web.
-- [ ] Chưa có menu cài đặt để người chơi tự tắt hạt, số, rung, khựng (F3).
+- [x] Tab Cài đặt cho phép đổi rung, khựng, hạt, số sát thương và kiểu máu bằng bàn phím hoặc cảm ứng (F3). Lựa chọn lưu trong `user://game_feel.cfg` và dùng chung giữa các lượt chơi.
 
 ### W1
 
 - [x] Hitstop, rung màn, `skill_scale`, vệt theo hình: smoke test qua (`test_game_feel`).
-- [x] Tắt được khựng và rung (`GameFeel`) — chưa có menu cài đặt.
+- [x] Tắt được khựng và rung trong tab Cài đặt (`GameFeel`).
 - [x] Phím bấm trong lúc khựng không mất (`attack_buffer`, `jump_buffer`).
 - [x] Rung màn không đổi tỉ lệ rơi đồ (bộ sinh số riêng).
 - [ ] Chưa chụp ảnh / quay trong bản chạy có đồ họa: hitstop và rung là chuyển động theo thời gian, ảnh tĩnh không chứng minh được. Cần chơi thử trên PC và web.

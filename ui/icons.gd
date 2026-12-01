@@ -5,6 +5,16 @@ const ActorArt := preload("res://art/actor_art.gd")
 const WeaponArt := preload("res://art/weapon_art.gd")
 
 const PIXELS := {
+	&"settings": [
+		"..#.....#...",
+		"..#.....#...",
+		"############",
+		"..#.....#...",
+		"............",
+		".....#...#..",
+		"############",
+		".....#...#..",
+	],
 	&"status_star": [
 		"...#...",
 		"...#...",

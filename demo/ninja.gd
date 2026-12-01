@@ -156,6 +156,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if finished:
 		return
+	if not GameFeel.hitstop:
+		hitstop = 0.0
 	if hitstop > 0.0:
 		hitstop = maxf(0.0, hitstop - delta)
 		_buffer_inputs()

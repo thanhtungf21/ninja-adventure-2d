@@ -26,7 +26,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 | --- | --- | --- | --- | --- |
 | F1 | Hiệu ứng trúng đòn: tia, hạt theo vật liệu, số sát thương (ADR-0010) | W1 | Hạt không vượt 96; tắt được; không che dấu báo đòn | ✅ phương án B |
 | F2 | Chuỗi đòn `ComboStep` (ADR-0009), kiếm 3 bước | W1 | Thứ tự bước, về bước 1, đòn kết ×1.3 | ✅ phương án A |
-| F3 | Mục cài đặt: rung, khựng, hạt, số sát thương, kiểu máu | F1 | Bàn phím + cảm ứng | ⬜ |
+| F3 | Mục cài đặt: rung, khựng, hạt, số sát thương, kiểu máu | F1 | Bàn phím, cảm ứng và tải lại cài đặt | ✅ |
 | F4 | Âm thanh trúng đòn theo vật liệu | F1 | — | ⬜ |
 | F5 | Đòn trên không | F2 | Chém khi nhảy và khi rơi, hai hướng | ⬜ |
 
@@ -57,3 +57,4 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⏸ chờ quyết định · ⬜ chư
 - 2026-12-01: Mô hình bản 2 theo góp ý: Song đao, Thương, Đại đao, Liềm, bỏ Quạt sắt; 18 món theo 3 phẩm chất (`art/concepts/weapons_v2.png`). Thêm thiết kế phẩm chất và hiệu ứng (weapon-quality.md, ADR-0011).
 
 - 2026-12-01: W8 đã tích hợp phẩm chất, màu vệt, trạng thái trên quái và hai món Hiếm dùng profile Kiếm/Côn. Bọ gác cổng rơi cả hai món, kể cả với save đã nhận phần thưởng cũ.
+- 2026-12-01: F3 thêm tab Cài đặt và lưu lựa chọn riêng với tiến trình.

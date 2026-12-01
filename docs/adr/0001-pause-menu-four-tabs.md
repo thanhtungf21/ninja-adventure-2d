@@ -10,7 +10,7 @@ Cần chỗ xem túi, trang bị, kỹ năng và bản đồ. Game chơi đơn, 
 
 ## Quyết định
 
-Một màn tạm dừng, 4 tab: Nhân vật (ô trang bị + túi), Túi, Kỹ năng, Bản đồ. Tab mở, game dừng.
+Một màn tạm dừng với Nhân vật (ô trang bị + túi), Túi, Kỹ năng và Bản đồ. F3 bổ sung tab Cài đặt vào cùng màn. Tab mở, game dừng.
 
 ## Phương án đã cân nhắc
 

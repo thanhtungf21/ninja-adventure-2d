@@ -27,7 +27,7 @@ Trúng đòn chỉ có nháy sáng quái. Người chơi không thấy sát thư
 
 - `combat/impact_fx.gd` (`ImpactFx`), tạo trong `forest.gd`, nhận tín hiệu `Ninja.struck` và `Ninja.hurt`. Phi Tiêu cũng báo trúng (khựng quái, không khựng người ném).
 - Khác thiết kế sau khi chụp trong bản chạy: hạt 3–4 px và tia 12–20 px (bản 2–3 px gần như không thấy ở zoom 1.5); số của người chơi cũng bay **lên**, đặt trên đầu (bay xuống thì đè mặt Ninja); số mới xếp chồng lên trên số cũ đang hiện; đòn kết dùng màu `Palette.XP`, số kỹ năng dùng `Palette.MANA`.
-- `GameFeel.particles`, `damage_numbers`, `blood_style` chưa có menu cài đặt (lộ trình F3).
+- F3 đưa `GameFeel.particles`, `damage_numbers` và `blood_style` vào tab Cài đặt cùng rung và khựng.
 
 ## Hệ quả
 

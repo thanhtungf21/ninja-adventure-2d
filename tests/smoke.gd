@@ -26,7 +26,10 @@ func _initialize() -> void:
 
 func run() -> void:
 	SaveGame.path = "user://smoke_save.json"
+	GameFeel.settings_path = "user://smoke_game_feel.cfg"
 	SaveGame.erase()
+	if FileAccess.file_exists(GameFeel.settings_path):
+		DirAccess.remove_absolute(GameFeel.settings_path)
 	change_scene_to_packed(FOREST)
 	await create_timer(0.2).timeout
 	world = current_scene
@@ -48,6 +51,7 @@ func run() -> void:
 	await test_block()
 	await test_skill_levels()
 	await test_menu()
+	await test_combat_settings()
 	await test_bag_full()
 	await test_speed_cap_and_gap()
 	await test_save_load()
@@ -64,6 +68,7 @@ func run() -> void:
 
 
 # --- Sections ---------------------------------------------------------------------
+
 
 func test_basics() -> void:
 	freeze_others(null)
@@ -712,6 +717,44 @@ func test_menu() -> void:
 	check(menu.is_open and menu.tab == menu.Tab.MAP, "M opens the map tab")
 	await tap("map", 2)
 	check(not paused, "M closes the map")
+
+
+func test_combat_settings() -> void:
+	var menu = world.menu
+	await tap("menu", 2)
+	await tap("tab_prev", 2)
+	check(menu.tab == menu.Tab.SETTINGS and paused, "Q wraps to settings from character")
+	await tap("ui_accept", 2)
+	check(not GameFeel.screen_shake, "Enter toggles camera shake")
+	await tap("ui_down", 2)
+	await tap("ui_left", 2)
+	check(not GameFeel.hitstop, "arrow keys switch the focused hitstop option")
+
+	var emulate := Input.emulate_mouse_from_touch
+	Input.emulate_mouse_from_touch = false
+	for selection in [[GameFeel.Option.PARTICLES, 1], [GameFeel.Option.NUMBERS, 0], [GameFeel.Option.BLOOD, 1]]:
+		var event := InputEventScreenTouch.new()
+		event.pressed = true
+		event.position = menu.setting_option_rect(selection[0], selection[1]).get_center()
+		root.push_input(event, true)
+		event = InputEventScreenTouch.new()
+		event.position = menu.setting_option_rect(selection[0], selection[1]).get_center()
+		root.push_input(event, true)
+		await frames(1)
+	Input.emulate_mouse_from_touch = emulate
+	check(GameFeel.particles == GameFeel.Particles.REDUCED and not GameFeel.damage_numbers and GameFeel.blood_style == GameFeel.BloodStyle.RED,
+		"touch selects particle level, numbers and red blood directly")
+
+	await tap("menu", 2)
+	await reload()
+	check(not GameFeel.screen_shake and not GameFeel.hitstop and GameFeel.particles == GameFeel.Particles.REDUCED
+		and not GameFeel.damage_numbers and GameFeel.blood_style == GameFeel.BloodStyle.RED,
+		"all feedback settings persist across a scene reload")
+	DirAccess.remove_absolute(GameFeel.settings_path)
+	GameFeel.load_preferences()
+	check(GameFeel.screen_shake and GameFeel.hitstop and GameFeel.particles == GameFeel.Particles.FULL
+		and GameFeel.damage_numbers and GameFeel.blood_style == GameFeel.BloodStyle.MATERIAL,
+		"missing preferences restore the original defaults")
 
 
 func test_bag_full() -> void:

@@ -1,13 +1,18 @@
 extends Control
-## Pause menu with four tabs: character (equipment + bag), bag, skills and map.
+## Pause menu for character, bag, skills, map and combat feedback.
 ## Keyboard and pointer share selection and item actions.
 
-enum Tab { CHARACTER, BAG, SKILLS, MAP }
+enum Tab { CHARACTER, BAG, SKILLS, MAP, SETTINGS }
 enum Focus { EQUIPMENT, BAG }
 
 const ActorArt := preload("res://art/actor_art.gd")
-const TAB_NAMES := ["Nhân vật", "Túi đồ", "Kỹ năng", "Bản đồ"]
-const TAB_ICONS := [&"person", &"bag", &"slash", &"map"]
+const TAB_NAMES := ["Nhân vật", "Túi đồ", "Kỹ năng", "Bản đồ", "Cài đặt"]
+const TAB_ICONS := [&"person", &"bag", &"slash", &"map", &"settings"]
+const SETTING_LABELS := ["Rung màn hình", "Khựng khi trúng đòn", "Hạt va chạm", "Số sát thương", "Kiểu máu"]
+const SETTING_CHOICES := [
+	["Tắt", "Bật"], ["Tắt", "Bật"], ["Tắt", "Ít", "Đầy đủ"],
+	["Tắt", "Bật"], ["Theo vật liệu", "Máu đỏ"],
+]
 const CLOSE_RECT := Rect2(824, 28, 84, 44)
 const BAG_COLUMNS := 6
 const BAG_ROWS := Inventory.SIZE / BAG_COLUMNS
@@ -35,6 +40,7 @@ var focus := Focus.BAG
 var equip_focus: int = ItemData.Slot.WEAPON
 var bag_focus := 0
 var skill_focus := 0
+var setting_focus := 0
 var message := ""
 var message_time := 0.0
 ## Bag index waiting for a second X press to confirm dropping equipment.
@@ -101,6 +107,8 @@ func _process(delta: float) -> void:
 				handle_bag()
 			Tab.SKILLS:
 				handle_skills()
+			Tab.SETTINGS:
+				handle_settings()
 	queue_redraw()
 
 
@@ -230,16 +238,56 @@ func upgrade_focused() -> void:
 		say(RESULT_TEXT.get(result, "Không nâng được"))
 
 
-func _gui_input(event: InputEvent) -> void:
-	if not is_open or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+func handle_settings() -> void:
+	var step := direction_pressed()
+	if step.y != 0:
+		setting_focus = clampi(setting_focus + step.y, 0, SETTING_LABELS.size() - 1)
+	elif step.x != 0 or confirm_pressed():
+		var change := step.x if step.x != 0 else 1
+		var option := GameFeel.get_option(setting_focus)
+		set_feedback(setting_focus, posmod(option + change, SETTING_CHOICES[setting_focus].size()))
+
+
+func set_feedback(option: int, value: int) -> void:
+	setting_focus = option
+	if value == GameFeel.get_option(option):
 		return
-	var point: Vector2 = event.position
+	GameFeel.set_option(option, value)
+	if GameFeel.save_preferences() != OK:
+		say("Không lưu được cài đặt")
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not is_open:
+		return
+	var point: Vector2
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		point = event.position
+	elif event is InputEventScreenTouch and event.pressed and not Input.emulate_mouse_from_touch:
+		point = event.position
+	else:
+		return
 	if CLOSE_RECT.has_point(point):
 		close()
-	elif point.y >= 28 and point.y < 72 and point.x >= 50 and point.x < 616 and fposmod(point.x - 50, 144) < 134:
-		tab = int((point.x - 50) / 144.0) as Tab
-		focus = Focus.BAG
-		pending_drop = -1
+	else:
+		select_at(point)
+	accept_event()
+	queue_redraw()
+
+
+func select_at(point: Vector2) -> void:
+	for index in range(TAB_NAMES.size()):
+		if tab_rect(index).has_point(point):
+			tab = index as Tab
+			focus = Focus.BAG
+			pending_drop = -1
+			return
+	if tab == Tab.SETTINGS:
+		for row in range(SETTING_LABELS.size()):
+			for option in range(SETTING_CHOICES[row].size()):
+				if setting_option_rect(row, option).has_point(point):
+					set_feedback(row, option)
+					return
 	elif tab == Tab.SKILLS:
 		for slot in range(SkillCaster.SLOT_COUNT):
 			if skill_rect(slot).has_point(point):
@@ -249,8 +297,6 @@ func _gui_input(event: InputEvent) -> void:
 				break
 	elif tab == Tab.CHARACTER or tab == Tab.BAG:
 		select_item_at(point)
-	accept_event()
-	queue_redraw()
 
 
 func select_item_at(point: Vector2) -> void:
@@ -296,13 +342,19 @@ func _draw() -> void:
 			draw_skills(font)
 		Tab.MAP:
 			draw_map(font)
+		Tab.SETTINGS:
+			draw_settings(font)
 	draw_footer(font)
+
+
+func tab_rect(index: int) -> Rect2:
+	return Rect2(50 + index * 144, 28, 134, 44)
 
 
 func draw_tabs(font: Font) -> void:
 	for index in range(TAB_NAMES.size()):
 		var active := index == tab
-		var rect := Rect2(50 + index * 144, 28, 134, 44)
+		var rect := tab_rect(index)
 		draw_rect(rect, Palette.EMPTY if active or rect.has_point(get_local_mouse_position()) else Palette.PANEL_DEEP)
 		if active:
 			draw_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x, 3), Palette.XP)
@@ -310,7 +362,7 @@ func draw_tabs(font: Font) -> void:
 		Palette.icon(self, TAB_ICONS[index], Rect2(rect.position + Vector2(9, 10), Vector2(24, 24)), Palette.XP if active else color)
 		draw_string(font, rect.position + Vector2(41, 28), TAB_NAMES[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
 	if not touch_mode:
-		draw_string(font, Vector2(645, 54), "Q / E đổi tab · Esc đóng", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.MUTED)
+		draw_string(font, Vector2(760, 54), "Q / E", HORIZONTAL_ALIGNMENT_CENTER, 64, 13, Palette.MUTED)
 	draw_action(font, CLOSE_RECT, "Đóng")
 	draw_line(Vector2(42, 76), Vector2(918, 76), Palette.BORDER, 1.0)
 
@@ -331,11 +383,47 @@ func draw_footer(font: Font) -> void:
 			hint = "Mũi tên lên/xuống  chọn kỹ năng     Enter / J  nâng cấp"
 		Tab.MAP:
 			hint = "M / Tab  đóng bản đồ"
+		Tab.SETTINGS:
+			hint = "↑ ↓  chọn mục     ← → / Enter  đổi giá trị"
 	draw_line(Vector2(42, 488), Vector2(918, 488), Palette.BORDER, 1.0)
 	if not touch_mode:
 		draw_string(font, Vector2(50, 509), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.MUTED)
 	if message_time > 0.0:
 		draw_string(font, Vector2(560, 509), message, HORIZONTAL_ALIGNMENT_RIGHT, 350, 14, Palette.ACCENT)
+
+
+# Combat feedback ----------------------------------------------------------------
+
+func setting_row_rect(row: int) -> Rect2:
+	return Rect2(50, 88 + row * 77, 860, 66)
+
+
+func setting_option_rect(row: int, option: int) -> Rect2:
+	var rect := setting_row_rect(row)
+	const WIDTH := 125
+	const GAP := 8
+	var count: int = SETTING_CHOICES[row].size()
+	var start := rect.end.x - 12 - count * WIDTH - (count - 1) * GAP
+	return Rect2(start + option * (WIDTH + GAP), rect.position.y + 9, WIDTH, 48)
+
+
+func draw_settings(font: Font) -> void:
+	for row in range(SETTING_LABELS.size()):
+		var rect := setting_row_rect(row)
+		var focused := row == setting_focus and not touch_mode
+		draw_rect(rect, Palette.PANEL_DEEP)
+		if focused:
+			draw_rect(Rect2(rect.position, Vector2(3, rect.size.y)), Palette.XP)
+		draw_string(font, rect.position + Vector2(18, 39), SETTING_LABELS[row], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.WHITE)
+		var value := GameFeel.get_option(row)
+		for option in range(SETTING_CHOICES[row].size()):
+			var button := setting_option_rect(row, option)
+			var selected := option == value
+			var tint := Palette.XP if selected else Palette.MUTED
+			var fill := Palette.EMPTY if selected or button.has_point(get_local_mouse_position()) else Palette.PANEL
+			draw_rect(button, fill)
+			draw_rect(button, tint if selected else Palette.BORDER, false, 2.0 if selected else 1.0)
+			draw_string(font, button.position + Vector2(0, 30), SETTING_CHOICES[row][option], HORIZONTAL_ALIGNMENT_CENTER, button.size.x, 15, tint)
 
 
 # Character tab -------------------------------------------------------------------

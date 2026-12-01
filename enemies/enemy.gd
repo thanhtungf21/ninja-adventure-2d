@@ -80,6 +80,8 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	if phase == Phase.DEFEATED:
 		return
+	if not GameFeel.hitstop:
+		hitstop = 0.0
 	if hitstop > 0.0:
 		hitstop = maxf(0.0, hitstop - delta)
 		queue_redraw()
