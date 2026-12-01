@@ -19,12 +19,8 @@ const JUMP_BUFFER := 0.12
 const STAND_SIZE := Vector2(24, 38)
 const CROUCH_SIZE := Vector2(24, 22)
 
-const ATTACK_TIME := 0.28
-const ATTACK_ACTIVE_FROM := 0.05
-const ATTACK_ACTIVE_TO := 0.18
-const ATTACK_SIZE := Vector2(76, 40)
-const ATTACK_SIZE_LOW := Vector2(76, 22)
-const ATTACK_REACH := 30.0
+## Swing used when the weapon slot is empty or the weapon has no profile.
+const UNARMED := preload("res://items/data/profiles/unarmed.tres")
 
 const HURT_STUN := 0.22
 const HURT_INVULN := 1.0
@@ -58,6 +54,10 @@ var body_collider: CollisionShape2D
 var hurtbox: Hurtbox
 var attack_box: Hitbox
 var skill_box: Hitbox
+## Profile of the weapon being worn.
+var weapon_profile: WeaponProfile = UNARMED
+## Profile captured when the current basic attack started, so a swap never changes a swing midway.
+var swing: WeaponProfile = UNARMED
 
 var facing := 1.0
 var action := Action.NONE
@@ -108,8 +108,8 @@ func _ready() -> void:
 	hurtbox.hit_received.connect(_on_hit)
 	add_child(hurtbox)
 
-	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, ATTACK_SIZE)
-	attack_box.knockback = Vector2(170, -90)
+	attack_box = Hitbox.new(Layers.ENEMY_HURTBOX, UNARMED.hitbox_size)
+	attack_box.knockback = UNARMED.knockback
 	attack_box.source = self
 	add_child(attack_box)
 
@@ -261,9 +261,11 @@ func _end_action() -> void:
 
 
 func _start_attack() -> void:
-	_begin(Action.ATTACK, ATTACK_TIME)
-	var size := ATTACK_SIZE_LOW if crouching else ATTACK_SIZE
-	attack_box.set_box(size, Vector2(facing * ATTACK_REACH, -size.y / 2.0))
+	swing = weapon_profile
+	_begin(Action.ATTACK, swing.attack_time)
+	var size := swing.hitbox_size_low if crouching else swing.hitbox_size
+	attack_box.set_box(size, Vector2(facing * swing.reach, -size.y / 2.0))
+	attack_box.knockback = swing.knockback
 
 
 ## Tries to use the skill in `slot`. Returns true when it fired.
@@ -311,7 +313,7 @@ func _perform_skill(skill: SkillData, data: SkillLevel) -> void:
 
 
 func _update_hitboxes() -> void:
-	attack_box.active = action == Action.ATTACK and action_time >= ATTACK_ACTIVE_FROM and action_time < ATTACK_ACTIVE_TO
+	attack_box.active = action == Action.ATTACK and swing.is_active(action_time)
 	var slashing := action == Action.CAST and current_skill != null and current_skill.kind == SkillData.Kind.SLASH
 	skill_box.active = slashing and action_time >= 0.05 and action_time < action_length - 0.05
 
@@ -330,6 +332,8 @@ func _on_equipment_changed() -> void:
 	stats.recalc(equipment)
 	health.set_max(stats.max_health)
 	attack_box.damage = stats.attack
+	var weapon := equipment.get_item(ItemData.Slot.WEAPON)
+	weapon_profile = weapon.weapon if weapon != null and weapon.weapon != null else UNARMED
 
 
 ## Uses the bag item at `index`. Returns a message for the menu.
@@ -422,11 +426,11 @@ func _draw() -> void:
 	if parry_flash > 0.0:
 		draw_string(ThemeDB.fallback_font, Vector2(-50, -58), "PHẢN ĐÒN", HORIZONTAL_ALIGNMENT_CENTER, 100, 13, Color("#ffd79b"))
 
-	if action == Action.ATTACK and action_time >= ATTACK_ACTIVE_FROM and action_time < ATTACK_ACTIVE_TO:
+	if action == Action.ATTACK and swing.is_active(action_time):
 		var center_y := -15.0 if crouching else -29.0
-		var radius := 34.0 if crouching else 49.0
+		var radius := swing.sweep_radius_low if crouching else swing.sweep_radius
 		draw_set_transform(Vector2(0, center_y), 0.0, Vector2(action_dir, 1))
-		draw_blade_sweep(radius)
+		draw_blade_sweep(radius, swing.sweep_color, swing.sweep_edge_color)
 		draw_set_transform(Vector2.ZERO)
 	elif action == Action.CAST and current_skill != null:
 		var progress := action_time / maxf(action_length, 0.01)
@@ -439,7 +443,7 @@ func _draw() -> void:
 				draw_arc(Vector2(0, -20), 18.0 + progress * 16.0, 0.0, TAU, 28, Color(current_skill.color, 1.0 - progress), 3.0, true)
 
 
-func draw_blade_sweep(radius: float) -> void:
+func draw_blade_sweep(radius: float, fill: Color, edge: Color) -> void:
 	var crescent := PackedVector2Array()
 	const STEPS := 20
 	for step in range(STEPS + 1):
@@ -450,8 +454,8 @@ func draw_blade_sweep(radius: float) -> void:
 		var angle := lerpf(-1.12, 0.43, progress)
 		var thickness := 1.5 + sin(progress * PI) * 8.5
 		crescent.append((Vector2.from_angle(angle) * (radius - thickness)).round())
-	draw_colored_polygon(crescent, Color("#fbebc2"))
-	draw_arc(Vector2(-2, 2), radius - 11, -1.14, -0.46, 8, Color("#dabd8f"), 1.5)
+	draw_colored_polygon(crescent, fill)
+	draw_arc(Vector2(-2, 2), radius - 11, -1.14, -0.46, 8, edge, 1.5)
 
 
 func visual_pose() -> StringName:
@@ -462,9 +466,7 @@ func visual_pose() -> StringName:
 	if blocking:
 		return &"guard"
 	if action == Action.ATTACK:
-		if action_time < ATTACK_ACTIVE_FROM:
-			return &"wind"
-		return &"slash" if action_time < ATTACK_ACTIVE_TO else &"recover"
+		return swing.pose_at(action_time)
 	if crouching and absf(velocity.x) <= 10.0:
 		return &"crouch"
 	if action == Action.CAST and current_skill != null and current_skill.kind != SkillData.Kind.HEAL:

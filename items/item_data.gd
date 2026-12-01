@@ -35,6 +35,8 @@ const KIND_NAMES := {
 @export var heal := 0
 @export var stack_max := 1
 @export var color := Color.WHITE
+## Swing timing and reach (WEAPON slot only). Empty means the unarmed profile.
+@export var weapon: WeaponProfile
 
 
 func is_equipment() -> bool:

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/data/profiles/sword.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +14,4 @@ rarity = 0
 attack = 5
 stack_max = 1
 color = Color(0.78, 0.6, 0.42, 1)
+weapon = ExtResource("2")

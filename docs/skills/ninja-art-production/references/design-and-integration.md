@@ -14,7 +14,7 @@
 
 1. Chốt dáng, điểm nhận diện và cách đọc hướng nhìn. Ninja hiện có tóc buộc, áo chàm, dải khăn đất nung, băng tay kem, kiếm gỗ bản rộng. Lấy dáng đó làm chuẩn nếu đang thay sprite của cùng nhân vật.
 2. Đặt baseline chân chung, hướng mẫu sang phải, pivot tay cầm theo từng khung. Các trạng thái cần ưu tiên theo hành động hiện có gồm đứng, chạy, nhảy lên, rơi, ngồi, chuẩn bị chém, chém, hồi đòn, đỡ, lướt và trúng đòn. Khi cần nhiều khung, giữ chiều cao thân, mặt và phụ kiện nhất quán qua chu kỳ.
-3. `art/actor_art.gd` là điểm gắn vùng atlas và pivot. `demo/ninja.gd` quyết định pose theo vật lý và trạng thái. Visual gắn theo `ATTACK_ACTIVE_FROM` và `ATTACK_ACTIVE_TO` ở đòn thường. Cùng sprite chạy được khi lật trái và phải, với khăn, vũ khí và hiệu ứng đi đúng hướng.
+3. `art/actor_art.gd` là điểm gắn vùng atlas và pivot. `demo/ninja.gd` quyết định pose theo vật lý và trạng thái. Visual gắn theo `active_from` và `active_to` trong `WeaponProfile` của vũ khí đang cầm (`items/weapon_profile.gd`, tài nguyên ở `items/data/profiles/`) ở đòn thường. Cùng sprite chạy được khi lật trái và phải, với khăn, vũ khí và hiệu ứng đi đúng hướng.
 4. Thử đứng sát mép, đổi hướng, ngồi dưới bậc thấp, chạy, chém theo hai hướng, đỡ, lướt và nhận đòn. Kiểm tra khoảng trống trên đầu và tâm bàn chân khi thay tư thế.
 
 ## Thêm hoặc thay trang bị nhìn thấy trên người

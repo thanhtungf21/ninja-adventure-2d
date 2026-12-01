@@ -8,6 +8,7 @@ const BOOTS := preload("res://items/data/grass_boots.tres")
 const POTION := preload("res://items/data/small_potion.tres")
 const SHARD := preload("res://items/data/bark_shard.tres")
 const BAMBOO := preload("res://items/data/bamboo_sword.tres")
+const WOODEN := preload("res://items/data/wooden_sword.tres")
 
 var world: Node2D
 var ninja: Ninja
@@ -28,6 +29,7 @@ func run() -> void:
 	world.rng.seed = 7
 
 	await test_basics()
+	await test_weapon_profile()
 	await test_mushroom_interrupt()
 	await test_items_and_stats()
 	await test_beetle_combat()
@@ -98,6 +100,23 @@ func test_basics() -> void:
 	ceiling.queue_free()
 	await frames(3)
 	check(not ninja.crouching, "stands once ceiling is gone")
+
+
+func test_weapon_profile() -> void:
+	var sword := WOODEN.weapon
+	check(sword != null and BAMBOO.weapon == sword, "both swords share the sword profile")
+	check(ninja.weapon_profile == sword, "worn wooden sword drives the swing")
+	check(sword.attack_time == 0.28 and sword.active_from == 0.05 and sword.active_to == 0.18, "sword keeps original timing")
+	check(sword.pose_at(0.0) == &"wind" and sword.pose_at(0.1) == &"slash" and sword.pose_at(0.2) == &"recover", "swing poses follow profile timing")
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, null)
+	check(ninja.weapon_profile == Ninja.UNARMED, "empty weapon slot falls back to unarmed")
+	ninja.equipment.set_item(ItemData.Slot.WEAPON, WOODEN)
+	ninja.facing = 1.0
+	ninja._start_attack()
+	check(ninja.attack_box.shape.size == sword.hitbox_size and is_equal_approx(ninja.attack_box.collider.position.x, sword.reach), "attack box uses profile size and reach")
+	check(ninja.attack_box.knockback == sword.knockback, "attack knockback comes from profile")
+	ninja.swing = ninja.weapon_profile
+	ninja._end_action()
 
 
 func test_mushroom_interrupt() -> void:
