@@ -1,0 +1,512 @@
+extends SceneTree
+## Headless smoke test. Run from the project root:
+##   godot --headless --path . --script res://tests/smoke.gd
+
+const FOREST := preload("res://demo/forest.tscn")
+const HAT := preload("res://items/data/cloth_hat.tres")
+const BOOTS := preload("res://items/data/grass_boots.tres")
+const POTION := preload("res://items/data/small_potion.tres")
+const SHARD := preload("res://items/data/bark_shard.tres")
+const BAMBOO := preload("res://items/data/bamboo_sword.tres")
+
+var world: Node2D
+var ninja: Ninja
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	change_scene_to_packed(FOREST)
+	await create_timer(0.2).timeout
+	world = current_scene
+	ninja = world.ninja
+	world.rng.seed = 7
+
+	await test_basics()
+	await test_mushroom_interrupt()
+	await test_items_and_stats()
+	await test_beetle_combat()
+	await test_block()
+	await test_skill_levels()
+	await test_menu()
+	await test_bag_full()
+	await test_speed_cap_and_gap()
+	await test_exit()
+
+	if failures == 0:
+		print("PASS: all checks")
+		quit(0)
+	else:
+		printerr("FAILED: %d" % failures)
+		quit(1)
+
+
+# --- Sections ---------------------------------------------------------------------
+
+func test_basics() -> void:
+	freeze_others(null)
+	check(ninja.is_on_floor(), "spawn on ground")
+	check(ninja.health.current == 100 and ninja.health.max_health == 100, "100 health at start")
+	check(ninja.caster.mana == 50.0, "full mana")
+	check(ninja.stats.attack == 10, "wooden sword gives 10 attack")
+	await tap("skill_1")
+	check(not ninja.is_dashing() and ninja.caster.mana == 50.0, "dash locked at spawn, no mana spent")
+
+	await settle(Vector2(200, world.GROUND_Y - 2))
+	var low := await jump_peak(2)
+	await settle(Vector2(200, world.GROUND_Y - 2))
+	var high := await jump_peak(30)
+	check(high < low - 20.0, "holding jump goes higher")
+
+	await settle(Vector2(200, world.GROUND_Y - 2))
+	Input.action_press("crouch")
+	Input.action_press("move_right")
+	await frames(30)
+	check(ninja.crouching and ninja.body_shape.size.y == 22.0, "crouch shrinks body")
+	check(absf(ninja.velocity.x) <= ninja.stats.move_speed * Ninja.CROUCH_FACTOR + 0.1, "crouch walks slowly")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	await frames(2)
+	check(not ninja.crouching, "stand up after release")
+
+	var ceiling := StaticBody2D.new()
+	var lid := CollisionShape2D.new()
+	var lid_shape := RectangleShape2D.new()
+	lid_shape.size = Vector2(80, 10)
+	lid.shape = lid_shape
+	ceiling.add_child(lid)
+	ceiling.position = Vector2(270, world.GROUND_Y - 35)
+	world.add_child(ceiling)
+	await settle(Vector2(200, world.GROUND_Y - 2))
+	Input.action_press("crouch")
+	Input.action_press("move_right")
+	await frames(45)
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	await frames(3)
+	check(ninja.crouching, "stays crouched under low ceiling")
+	await tap("jump", 4)
+	check(ninja.crouching and ninja.is_on_floor(), "cannot jump into low ceiling")
+	ceiling.queue_free()
+	await frames(3)
+	check(not ninja.crouching, "stands once ceiling is gone")
+
+
+func test_mushroom_interrupt() -> void:
+	var shroom: Mushroom = world.enemies[0]
+	freeze_others(shroom)
+	shroom.revive()
+	ninja.health.refill()
+	await settle(Vector2(shroom.position.x - 70.0, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	var reached := await wait_for(func() -> bool: return shroom.phase == Enemy.Phase.WINDUP, 240)
+	check(reached, "mushroom approaches and telegraphs")
+	await tap("attack", 14)
+	check(shroom.phase == Enemy.Phase.HITSTUN and not shroom.hitbox.active, "hit during wind-up cancels the attack")
+	check(shroom.health.current == 10, "mushroom takes 10 (hp %d)" % shroom.health.current)
+	var attacked := false
+	for index in range(90):
+		await physics_frame
+		if shroom.phase == Enemy.Phase.WINDUP or shroom.phase == Enemy.Phase.ATTACK:
+			attacked = true
+	check(not attacked, "interrupted mushroom forgets attacking for a while")
+	check(ninja.health.current == 100, "player untouched during interrupt test")
+
+	# Let it land a hit to check damage taken.
+	var hit := await wait_for(func() -> bool: return ninja.health.current < 100, 400)
+	check(hit and ninja.health.current == 92, "mushroom deals 8 (hp %d)" % ninja.health.current)
+	ninja.invuln = 0.0
+	var xp_before := ninja.progression.xp
+	kill(shroom)
+	await frames(2)
+	check(ninja.progression.xp == xp_before + 10, "mushroom gives 10 xp")
+	check(find_pickup(HAT) != null, "first mushroom drops Nón Vải")
+
+
+func test_items_and_stats() -> void:
+	var hat_drop := find_pickup(HAT)
+	await settle(hat_drop.position + Vector2(0, 16))
+	await frames(2)
+	check(ninja.inventory.count_of(HAT) == 1, "walking over drop puts it in the bag")
+	var index := bag_index(HAT)
+	var before := ninja.health.current
+	ninja.use_item(index)
+	check(ninja.equipment.get_item(ItemData.Slot.HAT) == HAT, "hat equipped from bag")
+	check(ninja.stats.max_health == 110 and ninja.stats.armor == 5, "hat adds 10 health and 5 armor")
+	check(ninja.health.current == before + 10, "equipping raises current health by the gain")
+	check(ninja.inventory.count_of(HAT) == 0, "equipped hat leaves the bag")
+
+	check(CharacterStats.mitigate(100, 100) == 50, "100 armor halves damage")
+	check(CharacterStats.mitigate(10, 0) == 10, "no armor, full damage")
+	check(CharacterStats.mitigate(1, 500) == 1, "damage never below 1")
+
+	var second: Mushroom = world.enemies[1]
+	second.revive()
+	kill(second)
+	await frames(2)
+	var boots_drop := find_pickup(BOOTS)
+	check(boots_drop != null, "second mushroom drops Giày Cỏ")
+	await settle(boots_drop.position + Vector2(0, 16))
+	await frames(2)
+	ninja.use_item(bag_index(BOOTS))
+	check(is_equal_approx(ninja.stats.move_speed, CharacterStats.BASE_SPEED * 1.08), "boots add 8% speed")
+
+	check(ninja.equipment.unequip(ItemData.Slot.HAT, ninja.inventory), "unequip hat to bag")
+	check(ninja.stats.max_health == 100 and ninja.health.current <= 100, "unequip lowers max health and clamps")
+	ninja.use_item(bag_index(HAT))
+	ninja.inventory.add(POTION, 2)
+	ninja.health.damage(40)
+	var hp := ninja.health.current
+	ninja.use_item(bag_index(POTION))
+	check(ninja.health.current == hp + 30 and ninja.inventory.count_of(POTION) == 1, "potion heals 30 and is consumed")
+	ninja.health.refill()
+
+
+func test_beetle_combat() -> void:
+	var beetle: Beetle = world.quest_beetle
+	freeze_others(beetle)
+	hold(beetle, 650.0)
+	await settle(Vector2(610, world.GROUND_Y - 2))
+	await tap("attack", 22)
+	check(beetle.health.current == 30, "attack deals 10 (hp %d)" % beetle.health.current)
+	await tap("attack", 22)
+	check(beetle.health.current == 20, "second swing deals 10 more")
+
+	hold(beetle, 650.0)
+	await settle(Vector2(610, world.GROUND_Y - 2))
+	ninja.facing = -1.0
+	await tap("attack", 22)
+	check(beetle.health.current == 20, "attack facing away misses")
+
+	hold(beetle, 600.0)
+	await settle(Vector2(640, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	var mana_before := ninja.caster.mana
+	await tap("skill_2", 25)
+	check(beetle.health.current == 5, "whirl slash hits behind for 15 (hp %d)" % beetle.health.current)
+	check(absf(ninja.caster.mana - (mana_before - 15.0)) < 2.0, "slash spends 15 mana")
+	await tap("skill_2", 2)
+	check(ninja.caster.cooldowns[1] > 2.0, "slash on cooldown after cast")
+
+	# Charging beetle has super armor: damage lands, the charge goes on.
+	beetle.health.refill()
+	charge_at(beetle, 700.0, 1.0)
+	beetle._on_hit(ninja.attack_box)
+	check(beetle.phase == Enemy.Phase.ATTACK, "charging beetle is not interrupted")
+	kill(beetle)
+	await frames(2)
+	check(find_pickup(SHARD) != null and find_pickup(BAMBOO) != null, "quest beetle drops shard and Kiếm Tre")
+	await settle(find_pickup(SHARD).position + Vector2(0, 16))
+	await frames(2)
+	check(ninja.has_skill(&"wind_dash"), "shard unlocks wind dash")
+	check(ninja.inventory.count_of(SHARD) == 1, "shard kept in bag")
+	if find_pickup(BAMBOO) != null:
+		await settle(find_pickup(BAMBOO).position + Vector2(0, 16))
+		await frames(2)
+	ninja.use_item(bag_index(BAMBOO))
+	check(ninja.stats.attack == 15, "Kiếm Tre raises attack to 15")
+
+	var guard: Beetle = world.guard_beetle
+	freeze_others(guard)
+	hold(guard, 1290.0)
+	await settle(Vector2(1150, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	await tap("skill_3", 30)
+	check(guard.health.current == 25, "shuriken deals attack ×1.0 = 15 (hp %d)" % guard.health.current)
+	check(count_stars() == 0, "shuriken removed after hit")
+	ninja.caster.mana = 5.0
+	ninja.caster.cooldowns[2] = 0.0
+	await tap("skill_3", 2)
+	check(ninja.caster.cooldowns[2] == 0.0 and count_stars() == 0, "not enough mana blocks cast without cooldown")
+	ninja.caster.mana = 50.0
+
+
+func test_block() -> void:
+	var guard: Beetle = world.guard_beetle
+	var start_hp := ninja.health.current
+	await settle(Vector2(1200, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	Input.action_press("block")
+	await frames(25)
+	charge_at(guard, ninja.position.x + 56.0, -1.0)
+	await frames(12)
+	check(ninja.health.current == start_hp, "front block takes no damage")
+	check(guard.phase == Enemy.Phase.RECOVER, "blocked beetle recoils")
+	Input.action_release("block")
+
+	await settle(Vector2(1200, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	ninja.caster.mana = 20.0
+	charge_at(guard, ninja.position.x + 56.0, -1.0)
+	Input.action_press("block")
+	await frames(12)
+	Input.action_release("block")
+	check(ninja.health.current == start_hp and guard.phase == Enemy.Phase.STUNNED, "parry stuns without damage")
+	check(ninja.caster.mana >= 29.0, "parry restores mana")
+
+	await settle(Vector2(1200, world.GROUND_Y - 2))
+	ninja.facing = -1.0
+	Input.action_press("block")
+	await frames(20)
+	charge_at(guard, ninja.position.x + 56.0, -1.0)
+	await frames(12)
+	Input.action_release("block")
+	var expected := start_hp - CharacterStats.mitigate(10, ninja.stats.armor)
+	check(ninja.health.current == expected, "hit from behind goes through block, armor applied (%d)" % ninja.health.current)
+
+	hold(guard, 1300.0)
+	await frames(70)
+	ninja.caster.cooldowns[3] = 0.0
+	ninja.caster.mana = 50.0
+	var hp := ninja.health.current
+	await tap("skill_4", 30)
+	var heal := roundi(ninja.health.max_health * 0.2)
+	check(ninja.health.current == mini(hp + heal, ninja.health.max_health), "Hồi Khí heals 20% of max health")
+
+
+func test_skill_levels() -> void:
+	var caster := ninja.caster
+	var progression := ninja.progression
+	check(progression.level == 2, "45 xp reaches level 2 (level %d, xp %d)" % [progression.level, progression.xp])
+	var points := progression.skill_points
+	check(points == 2, "1 starting point + 1 from level up")
+	check(caster.upgrade(2, progression) == SkillCaster.Result.OK, "upgrade Phi Tiêu to level 2")
+	check(caster.level_of(&"shuriken") == 2 and progression.skill_points == points - 1, "level up spends a point")
+	check(is_equal_approx(caster.current(2).cooldown, 1.1), "level 2 cooldown is 1.1s")
+	check(caster.upgrade(2, progression) == SkillCaster.Result.LEVEL_TOO_LOW, "level 3 needs character level 3")
+	progression.add_xp(progression.xp_to_next() - progression.xp)
+	check(caster.upgrade(2, progression) == SkillCaster.Result.OK, "upgrade to level 3 after leveling")
+	check(caster.upgrade(1, progression) == SkillCaster.Result.OK, "spend last point on Chém Xoáy")
+	check(caster.upgrade(3, progression) == SkillCaster.Result.NO_POINTS, "no points left")
+
+	var guard: Beetle = world.guard_beetle
+	hold(guard, 1300.0)
+	await settle(Vector2(1180, world.GROUND_Y - 2))
+	ninja.facing = 1.0
+	caster.cooldowns[2] = 0.0
+	Input.action_press("skill_3")
+	await frames(2)
+	Input.action_release("skill_3")
+	check(count_stars() == 2, "level 3 throws two stars")
+	await frames(40)
+
+
+func test_menu() -> void:
+	var menu = world.menu
+	await tap("menu", 2)
+	check(menu.is_open and paused, "Tab opens menu and pauses")
+	var x_before := ninja.position.x
+	Input.action_press("move_right")
+	await frames(10)
+	Input.action_release("move_right")
+	check(is_equal_approx(ninja.position.x, x_before), "world frozen while menu is open")
+	await tap("tab_next", 2)
+	check(menu.tab == menu.Tab.BAG, "E switches to bag tab")
+	ninja.inventory.add(POTION, 1)
+	ninja.health.damage(30)
+	var hp := ninja.health.current
+	menu.bag_focus = bag_index(POTION)
+	await tap("attack", 2)
+	check(ninja.health.current == hp + 30, "confirm in bag uses potion")
+	await tap("tab_next", 2)
+	check(menu.tab == menu.Tab.SKILLS, "next tab is skills")
+	await tap("tab_next", 2)
+	check(menu.tab == menu.Tab.MAP, "next tab is map")
+	check(world.area_map.explored_ratio() > 0.5, "walking explores map cells")
+	var kinds: Array = world.map_markers().map(func(marker: Dictionary) -> String: return marker.kind)
+	check("gate" in kinds, "map shows the gate")
+	await tap("menu", 2)
+	check(not menu.is_open and not paused, "Tab closes menu and resumes")
+	await tap("map", 2)
+	check(menu.is_open and menu.tab == menu.Tab.MAP, "M opens the map tab")
+	await tap("map", 2)
+	check(not paused, "M closes the map")
+
+
+func test_bag_full() -> void:
+	var saved := ninja.inventory.slots.duplicate(true)
+	while ninja.inventory.add(HAT, 1) == 0:
+		pass
+	check(ninja.inventory.used_slots() == Inventory.SIZE, "bag fills to 24 slots")
+	var drop: Pickup = world.spawn_pickup(BOOTS, Vector2(1180, world.GROUND_Y - 16))
+	await settle(Vector2(1180, world.GROUND_Y - 2))
+	await frames(3)
+	check(is_instance_valid(drop) and not drop.is_queued_for_deletion(), "full bag leaves drop on the ground")
+	check(not ninja.equipment.unequip(ItemData.Slot.WEAPON, ninja.inventory), "cannot unequip into a full bag")
+	ninja.inventory.slots = saved
+	await frames(3)
+	check(not is_instance_valid(drop) or drop.is_queued_for_deletion(), "drop collected once there is room")
+
+
+func test_speed_cap_and_gap() -> void:
+	var fast := ItemData.new()
+	fast.id = &"test_boots"
+	fast.kind = ItemData.Kind.EQUIPMENT
+	fast.slot = ItemData.Slot.BOOTS
+	fast.speed_pct = 0.5
+	ninja.equipment.set_item(ItemData.Slot.BOOTS, fast)
+	check(is_equal_approx(ninja.stats.move_speed, CharacterStats.BASE_SPEED * 1.15), "speed bonus capped at +15%")
+	world.guard_beetle.health.damage(1000)
+	world.guard_beetle._defeat()
+
+	for delay in [0, 3, 5]:
+		var crossed := await late_jump(delay)
+		check(not crossed, "plain jump at speed cap falls short (coyote delay %d frames)" % delay)
+	check(ninja.position.x < world.GAP_END and ninja.has_skill(&"wind_dash"), "falling keeps the skill")
+
+	ninja.equipment.set_item(ItemData.Slot.BOOTS, null)
+	await try_dash_gap()
+	check(ninja.position.x > world.GAP_END and ninja.is_on_floor(), "jump and dash clears the wider gap at base speed")
+
+
+func test_exit() -> void:
+	ninja.position = Vector2(1300, world.GROUND_Y - 2)
+	Input.action_press("move_right")
+	await frames(60)
+	Input.action_release("move_right")
+	check(ninja.finished and world.hud.complete, "exit shows completion")
+	await tap("restart", 6)
+	await frames(4)
+	check(current_scene != world and not current_scene.ninja.has_skill(&"wind_dash"), "restart reloads level")
+
+
+# --- Helpers ----------------------------------------------------------------------
+
+func freeze_others(keep: Enemy) -> void:
+	for enemy in world.enemies:
+		if enemy != keep and not enemy.is_defeated():
+			hold(enemy, enemy.home.x)
+
+
+func hold(enemy: Enemy, x: float) -> void:
+	if enemy.is_defeated():
+		enemy.revive()
+	enemy.position = Vector2(x, world.GROUND_Y)
+	enemy.velocity = Vector2.ZERO
+	enemy.grace = 0.0
+	enemy._enter(Enemy.Phase.STUNNED, 60.0)
+
+
+func charge_at(enemy: Enemy, x: float, dir: float) -> void:
+	if enemy.is_defeated():
+		enemy.revive()
+	enemy.position = Vector2(x, world.GROUND_Y)
+	enemy.direction = dir
+	enemy._enter(Enemy.Phase.ATTACK, enemy.data.active_time)
+	enemy.hitbox.active = true
+
+
+func kill(enemy: Enemy) -> void:
+	enemy.health.damage(enemy.health.current)
+	enemy._defeat()
+
+
+func find_pickup(item: ItemData) -> Pickup:
+	for pickup in world.pickups():
+		if pickup.item == item:
+			return pickup
+	return null
+
+
+func bag_index(item: ItemData) -> int:
+	for index in range(Inventory.SIZE):
+		if ninja.inventory.item_at(index) == item:
+			return index
+	return -1
+
+
+func count_stars() -> int:
+	var stars := 0
+	for child in world.get_children():
+		if child is Shuriken and not child.is_queued_for_deletion():
+			stars += 1
+	return stars
+
+
+func settle(spot: Vector2) -> void:
+	ninja.position = spot
+	ninja.velocity = Vector2.ZERO
+	ninja.invuln = 0.0
+	ninja._end_action()
+	ninja.reset_physics_interpolation()
+	await frames(8)
+
+
+func wait_for(condition: Callable, limit: int) -> bool:
+	for index in range(limit):
+		if condition.call():
+			return true
+		await physics_frame
+	return condition.call()
+
+
+func jump_peak(hold_frames: int) -> float:
+	var top := ninja.position.y
+	Input.action_press("jump")
+	for index in range(60):
+		if index == hold_frames:
+			Input.action_release("jump")
+		await physics_frame
+		top = minf(top, ninja.position.y)
+	Input.action_release("jump")
+	await frames(30)
+	return top
+
+
+func tap(action: String, after := 6) -> void:
+	Input.action_press(action)
+	await frames(2)
+	Input.action_release(action)
+	await frames(after)
+
+
+## Runs off the ledge and jumps `delay` frames after leaving the floor.
+## Returns true if the ninja ever stands on the far side.
+func late_jump(delay: int) -> bool:
+	await settle(Vector2(760, world.GROUND_Y - 2.0))
+	Input.action_press("move_right")
+	var crossed := false
+	var left_floor := -1
+	for index in range(160):
+		await physics_frame
+		if left_floor < 0 and not ninja.is_on_floor() and ninja.position.x > world.GAP_START:
+			left_floor = index
+		if left_floor >= 0 and index == left_floor + delay:
+			Input.action_press("jump")
+		if ninja.is_on_floor() and ninja.position.x > world.GAP_END:
+			crossed = true
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	await frames(10)
+	return crossed
+
+
+func try_dash_gap() -> void:
+	await settle(Vector2(806, world.GROUND_Y - 2.0))
+	Input.action_press("move_right")
+	await frames(10)
+	Input.action_press("jump")
+	await frames(11)
+	Input.action_press("skill_1")
+	await frames(2)
+	Input.action_release("skill_1")
+	await frames(50)
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	await frames(10)
+
+
+func frames(count: int) -> void:
+	for index in range(count):
+		await physics_frame
+
+
+func check(passed: bool, label: String) -> void:
+	if passed:
+		print("  ok   ", label)
+	else:
+		failures += 1
+		printerr("  FAIL ", label)
