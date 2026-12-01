@@ -36,6 +36,8 @@ Người chơi điều khiển một học viên ninja trong thế giới pixel 
 | Lướt Gió | K | Nút kỹ năng sau khi mở khóa |
 | Tương tác | E | Nút tương tác xuất hiện gần NPC |
 | Tạm dừng | Escape | Nút tạm dừng |
+| Menu nhân vật, túi, kỹ năng, bản đồ | Tab (M mở thẳng bản đồ) | Nút túi trên HUD |
+| Ngồi / Đỡ đòn | S hoặc ↓ / L | Nút ngồi / nút đỡ |
 
 Màn hình chơi hiển thị máu, tiến độ nhiệm vụ khi đang thực hiện và trạng thái hồi kỹ năng sau khi mở khóa. Trên điện thoại, người chơi có thể giữ nút di chuyển và bấm nhảy hoặc đánh bằng ngón còn lại. Vùng nút tránh mép an toàn của thiết bị. Menu có Chơi mới, Tiếp tục khi có bản lưu và điều chỉnh âm lượng. Chơi mới yêu cầu xác nhận nếu đã có tiến trình.
 

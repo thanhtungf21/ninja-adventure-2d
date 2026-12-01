@@ -5,6 +5,8 @@ Trạng thái v0.2 · Đã có demo web và desktop, thiết kế bản chơi th
 ## Tiến độ
 
 - **Bước đầu của M1:** đã dựng màn Rừng Bờ Suối trong Godot 4.7.2 với di chuyển, nhảy, đánh một con quái, nhặt mảnh, mở Lướt Gió và vượt vực tới đích. Có bản xuất web và Linux x86_64. Hướng dẫn chạy nằm trong [README](../README.md).
+- **Chiến đấu mở rộng (2026-12-01):** thêm ngồi, đỡ và phản đòn, Hitbox/Hurtbox/Health, Bọ Vỏ Cây thành scene riêng, mana và 4 ô kỹ năng có hồi chiêu. Xem [rà soát chiến đấu](review-combat.md).
+- **Kho đồ, kỹ năng và quái (2026-12-01):** túi 24 ô, 4 ô trang bị, chỉ số và giáp, kinh nghiệm và 5 cấp kỹ năng, Nấm Lùn có cơ chế ngắt đòn, bản đồ khu, menu tạm dừng 4 tab. Chưa có lưu tiến trình. Xem [phân tích và kết quả](design-inventory-skills-enemies.md).
 - **Phần còn lại của M1:** lấy phản hồi về điều khiển và nhịp chiến đấu, thêm nút cảm ứng và kiểm tra bản web trên điện thoại. Sau đó cân nhắc các nội dung M2 theo kết quả chơi thử.
 
 ## Trước khi viết mã

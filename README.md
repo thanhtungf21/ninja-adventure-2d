@@ -22,12 +22,27 @@ Mở `dist/ninja-adventure.x86_64` từ thư mục dự án, hoặc chạy lện
 ./dist/ninja-adventure.x86_64
 ```
 
-- **A/D** hoặc **←/→** để di chuyển, **Space** để nhảy, **J** để đánh.
-- Đánh bại Bọ Vỏ Cây, đi qua mảnh nó rơi để mở **Lướt Gió**.
-- Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Đi tới cổng để hoàn thành màn.
-- Nếu rơi sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
+| Hành động | Phím |
+| --- | --- |
+| Di chuyển | A/D hoặc ←/→ |
+| Nhảy (giữ lâu để nhảy cao) | Space |
+| Ngồi | S hoặc ↓ |
+| Đánh | J |
+| Đỡ đòn (giữ, bấm đúng lúc để phản đòn) | L |
+| Kỹ năng 1–4: Lướt Gió, Chém Xoáy, Phi Tiêu, Hồi Khí | K, U, I, O |
+| Menu: Nhân vật, Túi đồ, Kỹ năng, Bản đồ (game tạm dừng) | Tab |
+| Mở thẳng Bản đồ | M |
+| Trong menu: đổi tab · chọn · dùng/mặc · vứt | Q/E · mũi tên · Enter hoặc J · X |
+| Chơi lại | R |
 
-Demo có một màn, hình vẽ tạm và hỗ trợ bàn phím. Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
+- Kỹ năng tốn mana và có thời gian hồi. Mana tự hồi theo thời gian. Phản đòn thành công làm quái choáng và hồi mana.
+- Hạ quái để nhận kinh nghiệm và đồ. Mặc vũ khí, nón, áo, giày trong tab Nhân vật. Lên cấp nhận điểm để nâng kỹ năng trong tab Kỹ năng.
+- Nấm Lùn chậm và báo đòn lâu. Đánh trúng khi nó đang chuẩn bị sẽ ngắt đòn.
+- Đánh bại Bọ Vỏ Cây, đi qua mảnh nó rơi để mở **Lướt Gió**.
+- Chạy đến mép vực, nhảy rồi bấm **K** giữa không trung. Vượt con bọ canh cổng rồi đi tới cổng để hoàn thành màn.
+- Nếu rơi hoặc hết máu sau khi nhặt mảnh, bạn trở lại trước vực và vẫn có kỹ năng. Nhấn **R** để bắt đầu lại.
+
+Demo có một màn, hình vẽ tạm và hỗ trợ bàn phím. Kiểm thử tự động: `godot --headless --path . --script res://tests/smoke.gd`. Chi tiết hệ chiến đấu và kỹ năng ở [docs/review-combat.md](docs/review-combat.md). Để mở mã nguồn, nhập `project.godot` vào Godot 4.7.2 và chạy dự án. Thư mục `dist/` chứa bản xuất cục bộ và được Git bỏ qua. Dùng preset **Linux** hoặc **Web** để xuất lại với export templates đúng phiên bản.
 
 ## Định hướng
 
@@ -49,3 +64,5 @@ Các mục ghi “đề xuất” là mặc định để hoàn thiện đặc t
 2. [Thiết kế kỹ thuật](docs/technical-design.md) — cấu trúc Godot, dữ liệu, lưu tiến trình và nền tảng.
 3. [Tiêu chí nghiệm thu](docs/acceptance.md) — các tình huống thử và ma trận thiết bị.
 4. [Kế hoạch triển khai](docs/implementation-plan.md) — thứ tự làm, điều kiện bắt đầu và các quyết định còn mở.
+5. [Rà soát chiến đấu và hệ kỹ năng](docs/review-combat.md) — hiện trạng, thiết kế vùng trúng đòn, đỡ đòn, mana và 4 ô kỹ năng.
+6. [Phân tích kho đồ, trang bị, bản đồ, nâng cấp kỹ năng và quái](docs/design-inventory-skills-enemies.md) — đã duyệt phương án A và triển khai.
