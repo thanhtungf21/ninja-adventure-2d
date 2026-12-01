@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cloth_hat"
+display_name = "Nón Vải"
+description = "Nón vải dày, che được vài cú húc."
+kind = 0
+slot = 2
+rarity = 0
+health = 10
+armor = 5
+stack_max = 1
+color = Color(0.72, 0.66, 0.86, 1)

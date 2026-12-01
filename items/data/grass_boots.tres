@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grass_boots"
+display_name = "Giày Cỏ"
+description = "Đế bện cỏ, chạy nhẹ chân hơn."
+kind = 0
+slot = 4
+rarity = 0
+speed_pct = 0.08
+stack_max = 1
+color = Color(0.62, 0.8, 0.45, 1)

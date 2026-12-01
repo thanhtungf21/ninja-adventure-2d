@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bark_shard"
+display_name = "Mảnh Vỏ Cây"
+description = "Mảnh vỏ cứng rơi từ Bọ Vỏ Cây. Người Gác Làng cần nó."
+kind = 3
+slot = 0
+rarity = 0
+stack_max = 99
+color = Color(1, 0.84, 0.61, 1)
